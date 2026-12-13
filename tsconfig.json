@@ -6,6 +6,9 @@
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true,
+    // Lets `src/db/seed.ts` import "./schema/store.ts" with the extension
+    // Node\'s type stripping requires when the script is run directly.
+    "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",

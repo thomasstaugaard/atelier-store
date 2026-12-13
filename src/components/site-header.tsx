@@ -1,0 +1,193 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+import type { CategoryRow } from "@/db/schema";
+
+/**
+ * Sticky storefront header.
+ *
+ * Client-side only for the mobile drawer's open state — everything else is
+ * static markup. The layout follows the luxury convention: utilities on the
+ * outside, centred wordmark, navigation beneath it on desktop and behind a
+ * drawer below `md`.
+ *
+ * Categories arrive as a prop rather than being imported: this is a client
+ * component and cannot reach the database. The root layout reads them.
+ */
+export function SiteHeader({ categories }: { categories: CategoryRow[] }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Escape closes the drawer, and an open drawer locks the page behind it.
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [menuOpen]);
+
+  return (
+    <header className="border-line bg-paper sticky top-0 z-50 border-b">
+      <p className="bg-paper-contrast text-ink-contrast text-eyebrow px-gutter py-2.5 text-center uppercase">
+        Complimentary delivery and returns on every order
+      </p>
+
+      <div className="container-full flex items-center justify-between gap-4 py-4 md:py-5">
+        {/* Left: drawer toggle on mobile, search on desktop. */}
+        <div className="flex flex-1 items-center gap-1">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm -ml-3 md:hidden"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav"
+            onClick={() => setMenuOpen(true)}
+          >
+            <MenuIcon />
+            <span className="sr-only">Open menu</span>
+          </button>
+          <Link href="/search" className="btn btn-ghost btn-sm -ml-3 hidden md:inline-flex">
+            <SearchIcon />
+            Search
+          </Link>
+        </div>
+
+        <Link href="/" className="wordmark text-display-sm shrink-0 no-underline">
+          Atalier
+        </Link>
+
+        <div className="flex flex-1 items-center justify-end gap-1">
+          <Link href="/account" className="btn btn-ghost btn-sm hidden sm:inline-flex">
+            Account
+          </Link>
+          <Link href="/cart" className="btn btn-ghost btn-sm -mr-3">
+            <BagIcon />
+            <span className="sr-only">Shopping bag, </span>
+            <span aria-hidden>0</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Desktop category navigation. */}
+      <nav aria-label="Categories" className="container-full hidden pb-3 md:block">
+        <ul className="flex items-center justify-center gap-8">
+          {categories.map((category) => (
+            <li key={category.slug}>
+              <Link href={`/${category.slug}`} className="link-nav">
+                {category.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      {/* Mobile drawer. Rendered only when open so it stays out of the a11y tree. */}
+      {menuOpen ? (
+        <div className="fixed inset-0 z-50 md:hidden">
+          <button
+            type="button"
+            aria-label="Close menu"
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setMenuOpen(false)}
+          />
+          <div
+            id="mobile-nav"
+            className="bg-paper absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] flex-col overflow-y-auto"
+          >
+            <div className="border-line flex items-center justify-between border-b px-5 py-4">
+              <span className="eyebrow">Menu</span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm -mr-3"
+                onClick={() => setMenuOpen(false)}
+              >
+                <CloseIcon />
+                <span className="sr-only">Close menu</span>
+              </button>
+            </div>
+
+            <nav aria-label="Categories" className="px-5 py-2">
+              <ul>
+                {categories.map((category) => (
+                  <li key={category.slug} className="border-line border-b last:border-b-0">
+                    <Link
+                      href={`/${category.slug}`}
+                      className="text-caps block py-4 no-underline"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      {category.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <div className="mt-auto flex flex-col gap-2 px-5 py-6">
+              <Link href="/account" className="btn btn-outline btn-block">
+                Account
+              </Link>
+              <Link href="/search" className="btn btn-ghost btn-block">
+                Search
+              </Link>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </header>
+  );
+}
+
+/* Inline 16px icons: stroke-only, 1px, to match the hairline language. */
+const iconProps = {
+  width: 16,
+  height: 16,
+  viewBox: "0 0 16 16",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1,
+  "aria-hidden": true,
+} as const;
+
+function MenuIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M1.5 4h13M1.5 8h13M1.5 12h13" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M3 3l10 10M13 3L3 13" />
+    </svg>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg {...iconProps}>
+      <circle cx="7" cy="7" r="4.5" />
+      <path d="M10.5 10.5L14.5 14.5" />
+    </svg>
+  );
+}
+
+function BagIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M3 4.5h10l-.9 10H3.9L3 4.5z" />
+      <path d="M5.75 6.5v-2a2.25 2.25 0 014.5 0v2" />
+    </svg>
+  );
+}

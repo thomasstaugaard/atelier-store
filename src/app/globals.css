@@ -1,1 +1,643 @@
 @import "tailwindcss";
+
+/* ==========================================================================
+   Atalier Store — global design system
+   --------------------------------------------------------------------------
+   Visual reference: contemporary luxury fashion retail (Gucci and its peers).
+   The principles borrowed are structural, not proprietary: a serif/grotesque
+   type split, uppercase micro-labels on wide tracking, near-black-on-warm-white,
+   hairline rules instead of shadows, square corners, tight product grids and
+   very generous vertical whitespace. No reference text, asset, colourway or
+   mark is reproduced.
+
+   Four blocks, in cascade order:
+     1. Variants      — how dark mode is addressed
+     2. Tokens        — raw values (:root), the only place literals live
+     3. Theme         — tokens bound to Tailwind utility namespaces
+     4. Base / Components / Utilities
+   ========================================================================== */
+
+/* 1. VARIANTS ============================================================== */
+
+/* `dark:` follows the OS by default, and `data-theme` on <html> overrides it
+   in either direction. The semantic colour tokens below flip on the same two
+   conditions, so utilities and tokens can never disagree. */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-theme="light"], [data-theme="light"] *)) {
+      @slot;
+    }
+  }
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+}
+
+/* 2. TOKENS ================================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* --- Surfaces. Warm white, not #fff: paper rather than screen. ---------- */
+  --paper: oklch(99.1% 0.003 85);        /* page */
+  --paper-alt: oklch(96.6% 0.006 85);    /* alternating bands, editorial */
+  --paper-inset: oklch(94.2% 0.008 85);  /* image wells, thumbnails */
+  --paper-contrast: oklch(17.5% 0.004 75); /* inverted sections */
+
+  /* --- Ink. Three levels is enough; more invites inconsistency. ---------- */
+  --ink: oklch(17.5% 0.004 75);          /* body, headings, prices */
+  --ink-muted: oklch(45% 0.006 75);      /* secondary copy, descriptions */
+  --ink-subtle: oklch(62% 0.006 75);     /* captions, disabled, placeholders */
+  --ink-contrast: oklch(97% 0.003 85);   /* text on --paper-contrast */
+
+  /* --- Lines. Hairlines carry structure here; shadows are not used. ------ */
+  --line: oklch(89.5% 0.005 85);         /* dividers, cell edges */
+  --line-strong: oklch(70% 0.006 85);    /* button outlines, active state */
+
+  /* --- Interaction. The action colour is ink: black buttons, black rules. - */
+  --accent: oklch(17.5% 0.004 75);
+  --accent-hover: oklch(32% 0.005 75);
+  --accent-ink: oklch(99.1% 0.003 85);   /* label on --accent */
+
+  /* --- Status. Sale is the one place chroma is allowed on a price. ------- */
+  --sale: oklch(52% 0.17 27);
+  --success: oklch(52% 0.1 155);
+  --danger: oklch(52% 0.19 27);
+  --focus: oklch(17.5% 0.004 75);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --paper: oklch(15.5% 0.004 75);
+    --paper-alt: oklch(19.5% 0.004 75);
+    --paper-inset: oklch(23.5% 0.004 75);
+    --paper-contrast: oklch(97% 0.003 85);
+
+    --ink: oklch(96% 0.003 85);
+    --ink-muted: oklch(73% 0.005 85);
+    --ink-subtle: oklch(57% 0.005 85);
+    --ink-contrast: oklch(15.5% 0.004 75);
+
+    --line: oklch(28.5% 0.004 75);
+    --line-strong: oklch(45% 0.005 75);
+
+    --accent: oklch(96% 0.003 85);
+    --accent-hover: oklch(82% 0.004 85);
+    --accent-ink: oklch(15.5% 0.004 75);
+
+    --sale: oklch(70% 0.15 27);
+    --success: oklch(72% 0.12 155);
+    --danger: oklch(70% 0.17 27);
+    --focus: oklch(96% 0.003 85);
+  }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: oklch(15.5% 0.004 75);
+  --paper-alt: oklch(19.5% 0.004 75);
+  --paper-inset: oklch(23.5% 0.004 75);
+  --paper-contrast: oklch(97% 0.003 85);
+
+  --ink: oklch(96% 0.003 85);
+  --ink-muted: oklch(73% 0.005 85);
+  --ink-subtle: oklch(57% 0.005 85);
+  --ink-contrast: oklch(15.5% 0.004 75);
+
+  --line: oklch(28.5% 0.004 75);
+  --line-strong: oklch(45% 0.005 75);
+
+  --accent: oklch(96% 0.003 85);
+  --accent-hover: oklch(82% 0.004 85);
+  --accent-ink: oklch(15.5% 0.004 75);
+
+  --sale: oklch(70% 0.15 27);
+  --success: oklch(72% 0.12 155);
+  --danger: oklch(70% 0.17 27);
+  --focus: oklch(96% 0.003 85);
+}
+
+/* 3. THEME ================================================================= */
+
+/* `inline` so utilities emit `var(--paper)` rather than a frozen copy of its
+   value — that is what lets one token definition serve both colour schemes. */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-alt: var(--paper-alt);
+  --color-paper-inset: var(--paper-inset);
+  --color-paper-contrast: var(--paper-contrast);
+
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-ink-contrast: var(--ink-contrast);
+
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+
+  --color-sale: var(--sale);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+}
+
+@theme {
+  /* --- Families --------------------------------------------------------- */
+  --font-sans:
+    var(--font-sans-src), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Helvetica, Arial, sans-serif;
+  --font-display:
+    var(--font-display-src), ui-serif, "Iowan Old Style", Georgia,
+    "Times New Roman", serif;
+
+  /* --- Display scale. Fluid, so headings never need per-breakpoint sizes.
+         Serif display wants tight leading and slightly negative tracking. --- */
+  --text-display-xl: clamp(2.75rem, 1.6rem + 5.6vw, 6rem);
+  --text-display-xl--line-height: 1.02;
+  --text-display-xl--letter-spacing: -0.02em;
+
+  --text-display-lg: clamp(2.125rem, 1.4rem + 3.4vw, 3.75rem);
+  --text-display-lg--line-height: 1.06;
+  --text-display-lg--letter-spacing: -0.015em;
+
+  --text-display-md: clamp(1.625rem, 1.25rem + 1.8vw, 2.5rem);
+  --text-display-md--line-height: 1.12;
+  --text-display-md--letter-spacing: -0.01em;
+
+  --text-display-sm: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+  --text-display-sm--line-height: 1.2;
+  --text-display-sm--letter-spacing: -0.005em;
+
+  /* --- UI scale. Retail chrome runs small: 11–14px with air around it. --- */
+  --text-eyebrow: 0.6875rem;             /* 11px — category labels, badges */
+  --text-eyebrow--line-height: 1.3;
+  --text-eyebrow--letter-spacing: 0.16em;
+
+  --text-label: 0.75rem;                 /* 12px — nav, buttons, meta */
+  --text-label--line-height: 1.4;
+  --text-label--letter-spacing: 0.1em;
+
+  --text-body-sm: 0.8125rem;             /* 13px — product titles, captions */
+  --text-body-sm--line-height: 1.55;
+
+  --text-body: 0.9375rem;                /* 15px — default reading size */
+  --text-body--line-height: 1.7;
+
+  --text-body-lg: 1.0625rem;             /* 17px — intros, editorial lede */
+  --text-body-lg--line-height: 1.65;
+
+  /* --- Tracking. Wide tracking on caps is the signature move. ------------ */
+  --tracking-caps: 0.1em;
+  --tracking-caps-wide: 0.16em;
+  --tracking-brand: 0.28em;              /* wordmark only */
+
+  /* --- Spacing. Named fluid steps on top of Tailwind's 0.25rem ramp, so a
+         gutter is one decision made once rather than px-4 md:px-8 lg:px-12. - */
+  --spacing-gutter: clamp(1.25rem, 0.75rem + 2.5vw, 3rem);
+  --spacing-grid: clamp(0.5rem, 0.35rem + 0.7vw, 1rem);   /* product cells */
+  --spacing-section-sm: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
+  --spacing-section: clamp(3.5rem, 2rem + 7vw, 8rem);
+  --spacing-section-lg: clamp(5rem, 2.5rem + 11vw, 12rem);
+
+  /* --- Containers ------------------------------------------------------- */
+  --container-page: 120rem;              /* 1920 — outer bound, near full-bleed */
+  --container-wide: 90rem;               /* 1440 — grids, nav, most pages */
+  --container-content: 72rem;            /* 1152 — mixed content */
+  --container-narrow: 48rem;             /* 768  — forms, checkout, detail copy */
+  /* Named `measure`, not `prose`: Tailwind ships a static `max-w-prose: 65ch`
+     that would shadow a --container-prose token and silently win. */
+  --container-measure: 34rem;            /* 544  — comfortable reading measure */
+
+  /* --- Borders. One hairline, used everywhere: `border border-line`.
+         Preflight already defaults every element to `border: 0 solid`, so a
+         border only ever appears where it is asked for. ------------------- */
+  --radius-none: 0;
+
+  /* --- Motion. Slow and few: luxury reads as unhurried. ------------------ */
+  --ease-brand: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --duration-brand: 280ms;
+}
+
+/* 4a. BASE ================================================================= */
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-feature-settings: "kern" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    /* Lets `.bleed-full` escape the container without a horizontal scrollbar. */
+    overflow-x: clip;
+  }
+
+  /* Headings are display serif at regular weight. Weight is not the contrast
+     device in this system — size, case and tracking are. */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-wrap: balance;
+    color: var(--color-ink);
+  }
+
+  p, li {
+    text-wrap: pretty;
+  }
+
+  /* Square by default. Pill and rounded shapes read as mass-market here. */
+  button, input, select, textarea {
+    border-radius: var(--radius-none);
+    font: inherit;
+    color: inherit;
+  }
+
+  ::placeholder {
+    color: var(--color-ink-subtle);
+  }
+
+  ::selection {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  /* A single hairline focus ring, never removed — only ever restyled. */
+  :focus-visible {
+    outline: 1px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  img, picture, video, svg {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* 4b. COMPONENTS =========================================================== */
+
+@layer components {
+  /* --- Buttons ----------------------------------------------------------
+     Rectangular, hairline-bordered, uppercase label on wide tracking, and a
+     tall tap target (48px floor). Hover inverts fill rather than shifting hue. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: --spacing(2);
+    min-block-size: 3rem;
+    padding-inline: --spacing(8);
+    padding-block: --spacing(3);
+    border: 1px solid transparent;
+    border-radius: var(--radius-none);
+    font-size: var(--text-label);
+    letter-spacing: var(--tracking-caps);
+    line-height: 1;
+    text-transform: uppercase;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-brand) var(--ease-brand),
+      border-color var(--duration-brand) var(--ease-brand),
+      color var(--duration-brand) var(--ease-brand);
+  }
+
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  /* Solid ink. One per view — add to bag, checkout. */
+  .btn-primary {
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
+  }
+
+  /* Outlined. The default for everything else. */
+  .btn-outline {
+    background-color: transparent;
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+  }
+  .btn-outline:hover:not(:disabled) {
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+
+  /* Borderless. Toolbars, card overlays, dismissals. */
+  .btn-ghost {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--color-ink);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background-color: var(--color-paper-inset);
+  }
+
+  /* On inverted sections. */
+  .btn-contrast {
+    background-color: transparent;
+    border-color: var(--color-ink-contrast);
+    color: var(--color-ink-contrast);
+  }
+  .btn-contrast:hover:not(:disabled) {
+    background-color: var(--color-ink-contrast);
+    color: var(--color-paper-contrast);
+  }
+
+  /* Takes its colour from the surrounding text instead of a fixed token, so
+     one button reads correctly on the page and on a photograph. For layouts
+     that change surface at a breakpoint: the `.btn-*` classes are component
+     classes, not utilities, so they cannot be given a `md:` variant, but the
+     text colour they inherit can. */
+  .btn-current {
+    background-color: transparent;
+    border-color: currentColor;
+    color: inherit;
+  }
+  .btn-current:hover:not(:disabled) {
+    opacity: 0.7;
+  }
+
+  .btn-sm {
+    min-block-size: 2.25rem;
+    padding-inline: --spacing(5);
+    padding-block: --spacing(2);
+    font-size: var(--text-eyebrow);
+  }
+
+  .btn-lg {
+    min-block-size: 3.5rem;
+    padding-inline: --spacing(12);
+  }
+
+  /* Full width below sm — the standard mobile commerce CTA. */
+  .btn-block {
+    display: flex;
+    inline-size: 100%;
+  }
+
+  /* --- Links -------------------------------------------------------------
+     Inline links are underlined with an offset; navigation links are not
+     underlined until hover, where the rule wipes in from the left. */
+  .link {
+    color: var(--color-ink);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    transition: color var(--duration-brand) var(--ease-brand);
+  }
+  .link:hover {
+    color: var(--color-ink-muted);
+  }
+
+  .link-quiet {
+    color: var(--color-ink-muted);
+    text-decoration-line: none;
+    transition: color var(--duration-brand) var(--ease-brand);
+  }
+  .link-quiet:hover {
+    color: var(--color-ink);
+    text-decoration-line: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .link-nav {
+    position: relative;
+    display: inline-block;
+    padding-block: --spacing(1);
+    color: var(--color-ink);
+    font-size: var(--text-label);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .link-nav::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 1px;
+    background-color: currentcolor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--duration-brand) var(--ease-brand);
+  }
+  .link-nav:hover::after,
+  .link-nav[aria-current]::after {
+    transform: scaleX(1);
+  }
+
+  /* --- Type roles --------------------------------------------------------- */
+
+  /* Uppercase micro-label above a heading, on a badge, or as a category tag. */
+  .eyebrow {
+    font-size: var(--text-eyebrow);
+    letter-spacing: var(--tracking-caps-wide);
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+  }
+
+  .wordmark {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: var(--tracking-brand);
+    text-transform: uppercase;
+    /* Wide tracking adds trailing space; pull it back so it optically centres. */
+    margin-inline-end: calc(-1 * var(--tracking-brand));
+  }
+
+  .price {
+    font-size: var(--text-body-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+  }
+  .price-sale {
+    color: var(--color-sale);
+  }
+  .price-was {
+    color: var(--color-ink-subtle);
+    text-decoration: line-through;
+  }
+
+  /* --- Rules -------------------------------------------------------------- */
+  .rule {
+    border: 0;
+    border-block-start: 1px solid var(--color-line);
+  }
+}
+
+/* 4c. UTILITIES — responsive primitives ====================================
+   Media queries hard-code the rem values of --breakpoint-sm/md/lg/xl, because
+   CSS does not allow var() in a media query. Keep them in step with the theme.
+   ========================================================================== */
+
+/* Centred container with fluid gutters. The width variants compose with it. */
+@utility container-page {
+  margin-inline: auto;
+  inline-size: 100%;
+  max-inline-size: var(--container-wide);
+  padding-inline: var(--spacing-gutter);
+}
+@utility container-full {
+  margin-inline: auto;
+  inline-size: 100%;
+  max-inline-size: var(--container-page);
+  padding-inline: var(--spacing-gutter);
+}
+@utility container-content {
+  margin-inline: auto;
+  inline-size: 100%;
+  max-inline-size: var(--container-content);
+  padding-inline: var(--spacing-gutter);
+}
+@utility container-narrow {
+  margin-inline: auto;
+  inline-size: 100%;
+  max-inline-size: var(--container-narrow);
+  padding-inline: var(--spacing-gutter);
+}
+@utility container-prose {
+  margin-inline: auto;
+  inline-size: 100%;
+  max-inline-size: var(--container-measure);
+  padding-inline: var(--spacing-gutter);
+}
+
+/* Vertical rhythm between page sections. */
+@utility section {
+  padding-block: var(--spacing-section);
+}
+@utility section-sm {
+  padding-block: var(--spacing-section-sm);
+}
+@utility section-lg {
+  padding-block: var(--spacing-section-lg);
+}
+
+/* Escape a container: `bleed-gutter` cancels just the gutter padding,
+   `bleed-full` spans the viewport (body sets `overflow-x: clip`). */
+@utility bleed-gutter {
+  margin-inline: calc(-1 * var(--spacing-gutter));
+}
+@utility bleed-full {
+  margin-inline: calc(50% - 50vw);
+  inline-size: 100vw;
+  max-inline-size: 100vw;
+}
+
+/* Product grid: 2 up on phones, 3 from md, 4 from lg — tight gaps, so the
+   imagery reads as one continuous surface rather than a row of cards. */
+@utility grid-products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-grid);
+
+  @media (width >= 48rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (width >= 64rem) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Editorial pairing: stacked on mobile, two even columns from md. */
+@utility grid-editorial {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-gutter);
+
+  @media (width >= 48rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Portrait product imagery. 3:4 is the retail default; 2:3 for lookbooks. */
+@utility aspect-product {
+  aspect-ratio: 3 / 4;
+  background-color: var(--color-paper-inset);
+  overflow: clip;
+}
+@utility aspect-look {
+  aspect-ratio: 2 / 3;
+  background-color: var(--color-paper-inset);
+  overflow: clip;
+}
+
+/* Horizontal snap rail — mobile carousels, category chips, size pickers. */
+@utility rail {
+  display: flex;
+  gap: var(--spacing-grid);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline-start: var(--spacing-gutter);
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+@utility rail-item {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Uppercase label treatment, applied to anything that is not a .btn/.link-nav. */
+@utility text-caps {
+  font-size: var(--text-label);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+/* Slow zoom on a product image when its card is hovered. Pointer-coarse
+   devices get nothing, since there is no hover to respond to. */
+@utility hover-zoom {
+  overflow: clip;
+
+  & > :is(img, picture, video) {
+    transition: transform 600ms var(--ease-brand);
+  }
+
+  @media (hover: hover) {
+    &:hover > :is(img, picture, video) {
+      transform: scale(1.04);
+    }
+  }
+}

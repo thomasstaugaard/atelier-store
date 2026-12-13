@@ -2,25 +2,33 @@
 // (`npm run auth:generate`) loads this module outside Next and cannot
 // resolve it. Secrets cannot reach the browser regardless: Next only
 // inlines NEXT_PUBLIC_* variables into client bundles.
-import { neon } from "@neondatabase/serverless";
-import { drizzle, type NeonHttpDatabase } from "drizzle-orm/neon-http";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 
 import { env } from "../lib/env";
 import * as schema from "./schema";
 
-type Db = NeonHttpDatabase<typeof schema>;
+type Db = NodePgDatabase<typeof schema>;
 
 let instance: Db | undefined;
 
 /**
- * Neon's HTTP driver: one fetch per query, no pool to manage, which is what
- * serverless runtimes want. If you later need transactions or LISTEN/NOTIFY,
- * swap to `drizzle-orm/neon-serverless` (WebSocket) or `drizzle-orm/node-postgres`.
+ * node-postgres over a TCP pool.
+ *
+ * Chosen over Neon's HTTP driver because it speaks the standard Postgres wire
+ * protocol: the same code reaches a local Postgres in development and Neon in
+ * production, and transactions work. The HTTP driver has neither — it only
+ * talks to Neon, one fetch per query, no transactions.
+ *
+ * The trade is a connection pool, which a long-lived server wants and a
+ * short-lived serverless function does not. If this is deployed to a
+ * per-request runtime, either put Neon's pooled endpoint in DATABASE_URL or
+ * move back to `drizzle-orm/neon-http`.
  */
 function connect(): Db {
   if (!instance) {
     instance = drizzle({
-      client: neon(env.databaseUrl),
+      client: new Pool({ connectionString: env.databaseUrl }),
       schema,
       casing: "snake_case",
     });
