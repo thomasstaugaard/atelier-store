@@ -3,6 +3,13 @@ import Link from "next/link";
 
 const columns = [
   {
+    heading: "Shop",
+    links: [
+      { label: "New arrivals", href: "/new" },
+      { label: "Shop by category", href: "/categories" },
+    ],
+  },
+  {
     heading: "Client services",
     links: [
       { label: "Contact us", href: "/help/contact" },
@@ -49,7 +56,9 @@ export async function SiteFooter() {
   return (
     <footer className="border-line bg-paper-alt border-t">
       <div className="container-full section-sm">
-        <div className="grid gap-10 md:grid-cols-[1.25fr_repeat(3,1fr)] md:gap-8">
+        {/* Four link columns beside the newsletter only fit from `lg`; at `md`
+            five tracks squeeze the headings onto two lines each. */}
+        <div className="grid gap-10 sm:grid-cols-2 md:grid-cols-3 md:gap-8 lg:grid-cols-[1.25fr_repeat(4,1fr)]">
           {/* Newsletter. Not wired to a backend yet — no action, no handler. */}
           <div className="max-w-measure">
             <h2 className="text-display-sm">Stay in touch</h2>

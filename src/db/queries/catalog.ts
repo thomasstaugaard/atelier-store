@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { desc, eq, ne, sql } from "drizzle-orm";
+import { count, desc, eq, ne, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
@@ -57,9 +57,83 @@ export async function getNewArrivals(limit = 8): Promise<CatalogProduct[]> {
 
   return db.query.products.findMany({
     with: withCategoryAndImages,
-    orderBy: [desc(products.createdAt)],
+    // `slug` breaks ties: two products created in the same transaction share
+    // a timestamp, and an unordered tie makes the grid shuffle between reads.
+    orderBy: [desc(products.createdAt), products.slug],
     limit,
   });
+}
+
+/** Everything in one category, newest first — what a category page lists. */
+export async function getProductsByCategory(
+  categoryId: string,
+  limit = 48,
+): Promise<CatalogProduct[]> {
+  "use cache";
+  cacheTag(PRODUCTS_TAG);
+  cacheLife("hours");
+
+  return db.query.products.findMany({
+    where: eq(products.categoryId, categoryId),
+    with: withCategoryAndImages,
+    // Same tie-break as getNewArrivals, so a product holds its place.
+    orderBy: [desc(products.createdAt), products.slug],
+    limit,
+  });
+}
+
+/** A category plus the frame and the tally a category index renders. */
+export type CategoryIndexEntry = {
+  category: CategoryRow;
+  /**
+   * The newest product's first image, standing in for a category picture:
+   * `categories` holds a name, a slug and a position, and nothing to
+   * illustrate itself with. Null where the category is empty.
+   */
+  cover: ProductImageRow | null;
+  productCount: number;
+};
+
+/**
+ * Every category, in nav order, with a cover frame and a product count.
+ *
+ * Two round trips rather than one: the cover needs the newest row per
+ * category and the tally needs all of them, and a single query doing both
+ * would be a lateral join to save a trip this page makes once an hour.
+ */
+export async function getCategoryIndex(): Promise<CategoryIndexEntry[]> {
+  "use cache";
+  cacheTag(CATEGORIES_TAG, PRODUCTS_TAG);
+  cacheLife("hours");
+
+  const [rows, totals] = await Promise.all([
+    db.query.categories.findMany({
+      orderBy: [categories.position, categories.name],
+      with: {
+        products: {
+          // Same ordering as the category page, so the frame is the piece
+          // that leads that page's grid.
+          orderBy: [desc(products.createdAt), products.slug],
+          limit: 1,
+          with: { images: { orderBy: [productImages.position], limit: 1 } },
+        },
+      },
+    }),
+    db
+      .select({ categoryId: products.categoryId, total: count() })
+      .from(products)
+      .groupBy(products.categoryId),
+  ]);
+
+  const totalByCategory = new Map(
+    totals.map((row) => [row.categoryId, row.total]),
+  );
+
+  return rows.map(({ products: newest, ...category }) => ({
+    category,
+    cover: newest[0]?.images[0] ?? null,
+    productCount: totalByCategory.get(category.id) ?? 0,
+  }));
 }
 
 export async function getProductBySlug(
@@ -97,6 +171,7 @@ export async function getRelatedProducts(
     orderBy: [
       desc(sql`${products.categoryId} = ${categoryId}`),
       desc(products.createdAt),
+      products.slug,
     ],
     limit,
   });

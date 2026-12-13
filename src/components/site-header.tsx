@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import type { CategoryRow } from "@/db/schema";
@@ -18,6 +19,10 @@ import type { CategoryRow } from "@/db/schema";
  */
 export function SiteHeader({ categories }: { categories: CategoryRow[] }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // Marks the category being viewed. `.link-nav[aria-current]` already draws
+  // the underline the hover state wipes in, so the desktop nav needs nothing
+  // but the attribute.
+  const pathname = usePathname();
 
   // Escape closes the drawer, and an open drawer locks the page behind it.
   useEffect(() => {
@@ -83,7 +88,13 @@ export function SiteHeader({ categories }: { categories: CategoryRow[] }) {
         <ul className="flex items-center justify-center gap-8">
           {categories.map((category) => (
             <li key={category.slug}>
-              <Link href={`/${category.slug}`} className="link-nav">
+              <Link
+                href={`/${category.slug}`}
+                className="link-nav"
+                aria-current={
+                  pathname === `/${category.slug}` ? "page" : undefined
+                }
+              >
                 {category.name}
               </Link>
             </li>
@@ -122,7 +133,12 @@ export function SiteHeader({ categories }: { categories: CategoryRow[] }) {
                   <li key={category.slug} className="border-line border-b last:border-b-0">
                     <Link
                       href={`/${category.slug}`}
-                      className="text-caps block py-4 no-underline"
+                      // The drawer links are not `.link-nav`, so the current
+                      // one is marked here rather than by the component class.
+                      className="text-caps block py-4 no-underline aria-[current=page]:underline aria-[current=page]:underline-offset-4"
+                      aria-current={
+                        pathname === `/${category.slug}` ? "page" : undefined
+                      }
                       onClick={() => setMenuOpen(false)}
                     >
                       {category.name}

@@ -14,9 +14,16 @@ import { formatPrice, stockState } from "@/lib/product";
 export function ProductCard({
   product,
   sizes = "(min-width: 64rem) 25vw, (min-width: 48rem) 33vw, 50vw",
+  showCategory = true,
 }: {
   product: CatalogProduct;
   sizes?: string;
+  /**
+   * Off on a category page, where the heading already names the category and
+   * repeating it on every cell is noise. On by default: elsewhere the grid
+   * mixes categories, and the label is the only thing placing a piece.
+   */
+  showCategory?: boolean;
 }) {
   const onSale = product.compareAtPriceCents !== null;
   const soldOut = stockState(product) === "sold-out";
@@ -43,7 +50,9 @@ export function ProductCard({
         </div>
 
         <div className="mt-3 flex flex-col gap-1">
-          <p className="eyebrow">{product.category.name}</p>
+          {showCategory ? (
+            <p className="eyebrow">{product.category.name}</p>
+          ) : null}
           <h3 className="text-body-sm font-sans group-hover:text-ink-muted transition-colors">
             {product.name}
           </h3>

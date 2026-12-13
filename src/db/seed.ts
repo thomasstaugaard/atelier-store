@@ -242,6 +242,9 @@ async function main() {
     );
   }
 
+  // One clock for the whole run, so the staggered timestamps below are
+  // evenly spaced regardless of how long the inserts take.
+  const seedStartedAt = Date.now();
   const pool = new Pool({ connectionString });
   // `casing` must match src/db/index.ts and drizzle.config.ts, or this writes
   // "createdAt" where the migration created "created_at".
@@ -266,7 +269,7 @@ async function main() {
         insertedCategories.map((row) => [row.slug, row.id]),
       );
 
-      for (const seed of productSeed) {
+      for (const [index, seed] of productSeed.entries()) {
         const categoryId = categoryIdBySlug.get(seed.category);
 
         if (!categoryId) {
@@ -275,9 +278,16 @@ async function main() {
           );
         }
 
+        // Every row in one transaction would otherwise share a `created_at`:
+        // Postgres `now()` is the transaction clock, not the statement clock.
+        // That leaves "newest first" with nothing to sort by. Stagger them a
+        // minute apart, first in the list being the newest.
+        const createdAt = new Date(seedStartedAt - index * 60_000);
+
         const [product] = await tx
           .insert(products)
           .values({
+            createdAt,
             slug: seed.slug,
             name: seed.name,
             categoryId,
@@ -292,6 +302,7 @@ async function main() {
           .onConflictDoUpdate({
             target: products.slug,
             set: {
+              createdAt: sqlExcluded("created_at"),
               name: sqlExcluded("name"),
               categoryId: sqlExcluded("category_id"),
               description: sqlExcluded("description"),
