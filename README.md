@@ -10,7 +10,7 @@ each piece. No store features, auth flows, schema, UI or payments yet.
 1. **Install**
 
    ```bash
-   npm install
+   pnpm install
    ```
 
 2. **Create a Neon database** at [console.neon.tech](https://console.neon.tech),
@@ -34,18 +34,18 @@ each piece. No store features, auth flows, schema, UI or payments yet.
    are left alone. The seed is idempotent, so it is safe to re-run.
 
    ```bash
-   npm run auth:generate
-   npm run db:migrate     # or, in dev: npm run db:push
-   npm run db:seed
+   pnpm auth:generate
+   pnpm db:migrate     # or, in dev: pnpm db:push
+   pnpm db:seed
    ```
 
-   Without this the storefront has no products — and `npm run build` fails,
+   Without this the storefront has no products — and `pnpm build` fails,
    because it prerenders a page per product.
 
 5. **Run it**
 
    ```bash
-   npm run dev
+   pnpm dev
    ```
 
    Then check <http://localhost:3000/api/health> — it should report
@@ -55,16 +55,16 @@ each piece. No store features, auth flows, schema, UI or payments yet.
 
 | Script | Purpose |
 | --- | --- |
-| `npm run dev` | Dev server |
-| `npm run build` / `start` | Production build and serve |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run db:generate` | Write a SQL migration from the schema into `drizzle/` |
-| `npm run db:migrate` | Apply pending migrations |
-| `npm run db:push` | Push the schema straight to the database (dev only) |
-| `npm run db:studio` | Drizzle Studio |
-| `npm run db:seed` | Load the sample catalogue (idempotent) |
-| `npm run auth:generate` | Regenerate Better Auth tables into `src/db/schema/auth.ts` |
+| `pnpm dev` | Dev server |
+| `pnpm build` / `start` | Production build and serve |
+| `pnpm lint` | ESLint |
+| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm db:generate` | Write a SQL migration from the schema into `drizzle/` |
+| `pnpm db:migrate` | Apply pending migrations |
+| `pnpm db:push` | Push the schema straight to the database (dev only) |
+| `pnpm db:studio` | Drizzle Studio |
+| `pnpm db:seed` | Load the sample catalogue (idempotent) |
+| `pnpm auth:generate` | Regenerate Better Auth tables into `src/db/schema/auth.ts` |
 
 ## Layout
 
@@ -94,7 +94,7 @@ drizzle.config.ts                drizzle-kit configuration
 ## Notes
 
 - **Env reads are lazy.** `src/lib/env.ts` uses getters and `src/db/index.ts`
-  connects on first query, so `next build` and `npm run lint` work without
+  connects on first query, so `next build` and `pnpm lint` work without
   production secrets. A missing variable throws at first use, naming it.
 - **Relative imports in `src/lib/auth.ts` and `src/db/index.ts`** are deliberate.
   The Better Auth CLI loads these files outside Next and cannot resolve the

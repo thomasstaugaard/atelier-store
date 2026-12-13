@@ -18,22 +18,28 @@ Before writing App Router code, read the relevant guide in `node_modules/next/di
 (`app/`, `architecture/`, `index.md`, `llms.txt`). The `AGENTS.md` block is rewritten by
 `next dev`, so commit it with your work rather than reverting it.
 
+## Package management
+
+- Always use pnpm as the package manager.
+- Do not use npm or yarn.
+- Maintain pnpm-lock.yaml as the only lockfile.
+
 ## Commands
 
 ```bash
-npm run dev            # dev server (Turbopack)
-npm run build          # production build
-npm run lint           # ESLint (flat config, eslint-config-next)
-npm run typecheck      # next typegen && tsc --noEmit
-npm run db:push        # push schema straight to Neon (dev only)
-npm run db:generate    # write a SQL migration into drizzle/
-npm run db:migrate     # apply pending migrations
-npm run db:studio      # Drizzle Studio
-npm run db:seed        # load the sample catalogue (idempotent upserts)
-npm run auth:generate  # regenerate Better Auth tables INTO src/db/schema/auth.ts
+pnpm dev            # dev server (Turbopack)
+pnpm build          # production build
+pnpm lint           # ESLint (flat config, eslint-config-next)
+pnpm typecheck      # next typegen && tsc --noEmit
+pnpm db:push        # push schema straight to Neon (dev only)
+pnpm db:generate    # write a SQL migration into drizzle/
+pnpm db:migrate     # apply pending migrations
+pnpm db:studio      # Drizzle Studio
+pnpm db:seed        # load the sample catalogue (idempotent upserts)
+pnpm auth:generate  # regenerate Better Auth tables INTO src/db/schema/auth.ts
 ```
 
-There is no test runner and no test files. `npm run typecheck` and `npm run lint` are the
+There is no test runner and no test files. `pnpm typecheck` and `pnpm lint` are the
 only checks; run `typecheck` rather than bare `tsc`, since `next typegen` produces the
 global route types (`LayoutProps<"/">`, `PageProps<...>`) that `src/app/*` relies on.
 
@@ -46,14 +52,14 @@ getters and `src/db/index.ts` wraps the Drizzle client in a `Proxy` that connect
 property access. Importing either module never throws; a missing variable surfaces at the
 first real query, naming itself. Preserve this when adding env vars or db setup.
 
-`npm run lint` and `npm run typecheck` still run without `.env.local`, but **`npm run
+`pnpm lint` and `pnpm typecheck` still run without a populated `.env`, but **`pnpm
 build` no longer does**: the storefront pages read products from Postgres, and
 `generateStaticParams` needs the database to know which product pages to prerender. A
 build without `DATABASE_URL` fails naming the variable. This was a deliberate trade for
 prerendered product pages; the alternative was serving them dynamically.
 
 **`src/db/schema/` is split so the generator cannot eat your tables.** `auth.ts` is
-*overwritten whole* by `npm run auth:generate` — never hand-edit it, never put anything
+*overwritten whole* by `pnpm auth:generate` — never hand-edit it, never put anything
 else in it. `store.ts` holds the domain tables. `index.ts` re-exports both, and is what
 `src/db/index.ts` and `drizzle.config.ts` read. Add new domain tables to `store.ts` or a
 sibling, never to `auth.ts`.
@@ -72,8 +78,16 @@ which suits a long-lived server and not a per-request serverless runtime — if 
 deployed to one, either point `DATABASE_URL` at Neon's pooled endpoint or move back to
 `drizzle-orm/neon-http` (one fetch per query, Neon only, no transactions).
 
-Development currently runs against a local database, `atalier_store`, on the Postgres
-already installed on this machine. `.env.local` points at it and is gitignored.
+**Environment variables live in `.env`.** It holds all five keys that
+`.env.example` documents — `DATABASE_URL`, `DATABASE_URL_UNPOOLED`,
+`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL` — and is gitignored:
+`.gitignore` ignores `.env*` and re-includes only `.env.example`, which is the committed
+template. `.env.local` is no longer used; Next loads it ahead of `.env` if one is
+restored, and `db:seed` reads both, so a leftover copy silently wins. (The error text in
+`src/lib/env.ts` still says "Copy .env.example to .env.local" and is out of date.)
+
+Development runs against a local database, `atalier_store`, on the Postgres already
+installed on this machine.
 
 **Two connection strings.** `DATABASE_URL` is pooled and used at runtime;
 `DATABASE_URL_UNPOOLED` is direct and used by drizzle-kit for migrations.
