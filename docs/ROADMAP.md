@@ -20,6 +20,7 @@ Thomas prioritizes outcomes and approves architecture, implementation plans and 
 3. After approval, implement in the assigned worktree. Coordinate changes to the lockfile, schema, migrations, auth actions and shared UI. Worktrees share external services, so use isolated test data.
 4. Claude reports changed files, checks and limitations. Codex checks the diff including untracked files, records the [review](reviews/README.md) and sends confirmed issues back to Claude.
 5. Thomas approves final changes and commits. Obtain explicit approval before pushing, changing production, performing destructive operations or migrating shared databases.
-6. After integration, assign the next task on a fresh branch from the agreed baseline. Keep the role brief and update the assignment. Check the new working directory before reusing a conversation.
+6. Keep the same session through review and fixes. Claude saves a [short handoff](plans/README.md#feature-handoff) and Codex verifies it before closing the task.
+7. After integration, assign the next feature on a fresh branch from the agreed baseline. Start a new Claude session in the correct worktree. Provide the task ID, role brief and only relevant handoffs. Do not resume or fork the previous feature's conversation.
 
 Do not copy secrets into plans, prompts, reviews or logs. Keep private environment files outside Git.

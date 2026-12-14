@@ -147,6 +147,7 @@ For an assigned task, find its ID in [the backlog](docs/BACKLOG.md) and read the
 - Use pnpm as the package manager.
 - Preserve the existing architecture and design system.
 - Store implementation plans in docs/plans/.
+- At feature completion, append a [short handoff](docs/plans/README.md#feature-handoff) to the task plan. Leave the next feature to a fresh Claude session.
 - Store review findings in docs/reviews/.
 - Avoid simultaneous edits to the same files.
 - Do not commit or push without user approval.
