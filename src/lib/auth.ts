@@ -12,8 +12,8 @@ import {
 /**
  * Better Auth server instance.
  *
- * Email and password only. The four tables it needs — `user`, `session`,
- * `account`, `verification` — are already generated into
+ * Email and password only. The tables it needs — `user`, `session`, `account`,
+ * `verification`, and `rateLimit` for the throttle below — are generated into
  * `src/db/schema/auth.ts` and applied; regenerate with `pnpm auth:generate`
  * and migrate with `pnpm db:migrate` if this config grows a feature that
  * wants another table.
@@ -63,11 +63,22 @@ export const auth = betterAuth({
 
   rateLimit: {
     // Enabled in development too; the default is production-only, which means
-    // the throttle is never exercised while the flow is being built. Storage
-    // is in-memory, so it neither survives a restart nor spans instances — on
-    // more than one instance, move it to "database" (that adds a `rateLimit`
-    // model, so regenerate the schema and migrate).
+    // the throttle is never exercised while the flow is being built.
     enabled: true,
+    // Counters live in Postgres, in the generated `rate_limit` table.
+    //
+    // In-memory storage keeps a `Map` at module scope inside the Better Auth
+    // package, which made the throttle narrower than it reads: it did not
+    // survive a restart, did not span instances, and — because Next bundles
+    // Route Handlers in a layer of their own, separate from the RSC and
+    // Server Action graph — did not even span the two entry points of one
+    // process. The forms (`src/app/(auth)/actions.ts` via
+    // `src/lib/auth-request.ts`) and the route at `/api/auth/*` each counted
+    // into their own copy, so the real ceiling on sign-in was three attempts
+    // per surface rather than three in total. Storage outside the module
+    // instance is what collapses them into one bucket. The cost is a database
+    // round trip per request that reaches the Better Auth router.
+    storage: "database",
     window: 10,
     max: 100,
   },

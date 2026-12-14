@@ -12,7 +12,8 @@ import { auth, type Session } from "./auth";
  * what makes the rules below checkable in one place rather than re-argued at
  * each call site.
  *
- * Two entry points, because `cacheComponents` splits the problem in half:
+ * Three entry points, because `cacheComponents` splits the problem and because
+ * being signed out is an error for some callers and routine for others:
  *
  *   Rendering  `getOptionalUser` / `getCurrentUser`, wrapped in
  *              `use cache: private`. The scope reads `headers()` directly and
@@ -22,7 +23,10 @@ import { auth, type Session } from "./auth";
  *   Mutating   `requireSession`, uncached. A Server Action is not a render, so
  *              it cannot read a private cache — and should not: an action
  *              authorises itself against the live session rather than trusting
- *              whatever the page was rendered with.
+ *              whatever the page was rendered with. Redirects a signed-out
+ *              caller.
+ *   Optional   `getSessionUserId`, uncached and non-redirecting, for an action
+ *              that must serve guests as well as members.
  *
  * `import "server-only"` is safe here, unlike in `src/db/index.ts`: nothing
  * outside Next loads this module, so no CLI has to resolve it.
@@ -79,6 +83,25 @@ export async function getCurrentUser(): Promise<AccountUser> {
   if (!user) redirect("/login");
 
   return user;
+}
+
+/**
+ * The signed-in user's id, or null. Uncached, and never redirects.
+ *
+ * The session interface for callers where being signed out is an ordinary
+ * case rather than an error — a shopping bag, for instance, which a guest is
+ * allowed to own. `requireSession` would redirect them away from the page they
+ * are shopping on, and `getOptionalUser` only resolves during a render pass,
+ * so neither fits a Server Action that has to handle both kinds of visitor.
+ *
+ * Returns the id alone: the narrowest fact a caller needs to decide whose rows
+ * it is touching. Resolve it inside every action rather than accepting an id
+ * from the client, which is input and not identity.
+ */
+export async function getSessionUserId(): Promise<string | null> {
+  const session = await auth.api.getSession({ headers: await headers() });
+
+  return session?.user.id ?? null;
 }
 
 /**

@@ -1,10 +1,8 @@
 "use server";
 
-import { APIError } from "better-auth/api";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { auth } from "@/lib/auth";
+import { callAuthEndpoint } from "@/lib/auth-request";
 import {
   fieldError,
   formError,
@@ -19,16 +17,25 @@ import { loginSchema, registerSchema } from "@/lib/validation/auth";
  * Deliberately not `authClient.signIn` from the browser: running them here
  * keeps the password out of a client-side fetch, puts validation where it
  * cannot be skipped, and leaves the server as the only thing that can mint a
- * session. The `nextCookies()` plugin in `src/lib/auth.ts` is what lets Better
- * Auth set its cookie from inside an action.
+ * session.
  *
- * `redirect()` throws to unwind the render, so each call sits *after* its
- * try/catch — inside one, the catch would swallow it and the form would look
- * like it had done nothing.
+ * Both go through `callAuthEndpoint`, which dispatches via `auth.handler`
+ * rather than calling `auth.api.*` directly. That is what subjects these two
+ * forms to Better Auth's own throttling — three attempts per ten seconds — and
+ * to the router's origin check. See `src/lib/auth-request.ts` for why the
+ * shorter call does neither.
+ *
+ * `redirect()` throws to unwind the render, so each call sits *after* the
+ * result has been inspected — inside a `try` it would be caught, and the form
+ * would look like it had done nothing.
  *
  * Every failure path echoes back what was typed, minus the passwords, because
  * React empties an uncontrolled form once its action settles.
  */
+
+/** Shown for a throttled attempt, on both forms. */
+const THROTTLED =
+  "Too many attempts. Wait a few seconds and try again.";
 
 /** FormData yields `File | string | null`; the schemas want a string. */
 function field(formData: FormData, name: string): string {
@@ -55,35 +62,33 @@ export async function register(
   if (!parsed.success) return invalidInput(parsed.error, submitted);
 
   const { name, email, password } = parsed.data;
+  const result = await callAuthEndpoint("/sign-up/email", {
+    name,
+    email,
+    password,
+  });
 
-  try {
-    await auth.api.signUpEmail({
-      body: { name, email, password },
-      headers: await headers(),
-    });
-  } catch (error) {
-    if (error instanceof APIError) {
-      // Naming the clash is the usual trade on a sign-up form: refusing
-      // without saying why is unusable, and the same fact is already
-      // observable by trying to reset the password.
-      if (
-        error.body?.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL" ||
-        error.body?.code === "USER_ALREADY_EXISTS"
-      ) {
-        return fieldError(
-          "email",
-          "An account already exists for this email address.",
-          submitted,
-        );
-      }
+  if (!result.ok) {
+    if (result.status === 429) return formError(THROTTLED, submitted);
 
-      return formError(
-        "That account could not be created. Check the details and try again.",
+    // Naming the clash is the usual trade on a sign-up form: refusing without
+    // saying why is unusable, and the same fact is already observable by
+    // trying to reset the password. Kept deliberately.
+    if (
+      result.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL" ||
+      result.code === "USER_ALREADY_EXISTS"
+    ) {
+      return fieldError(
+        "email",
+        "An account already exists for this email address.",
         submitted,
       );
     }
 
-    throw error;
+    return formError(
+      "That account could not be created. Check the details and try again.",
+      submitted,
+    );
   }
 
   redirect("/account");
@@ -102,23 +107,31 @@ export async function login(
 
   if (!parsed.success) return invalidInput(parsed.error, submitted);
 
-  try {
-    await auth.api.signInEmail({
-      body: parsed.data,
-      headers: await headers(),
-    });
-  } catch (error) {
-    if (error instanceof APIError) {
-      // One message whichever half was wrong, and never attached to a single
-      // field: "no account with that email" would turn this form into a way
-      // to test whether an address is registered.
+  const result = await callAuthEndpoint("/sign-in/email", parsed.data);
+
+  if (!result.ok) {
+    if (result.status === 429) return formError(THROTTLED, submitted);
+
+    // Only a genuinely rejected credential gets the credential message, and it
+    // never names which half was wrong: "no account with that email" would
+    // turn this form into a way to test whether an address is registered.
+    if (result.code === "INVALID_EMAIL_OR_PASSWORD") {
       return formError(
         "That email address and password do not match.",
         submitted,
       );
     }
 
-    throw error;
+    // Everything else is a service failure wearing an auth status — most
+    // notably FAILED_TO_CREATE_SESSION, which Better Auth throws as
+    // UNAUTHORIZED when the password was *correct* and the session insert
+    // failed (`dist/api/routes/sign-in.mjs:358`). Telling that visitor their
+    // password is wrong sends them to retype a password that is already
+    // right.
+    return formError(
+      "Something went wrong signing you in. This is not your password — try again in a moment.",
+      submitted,
+    );
   }
 
   redirect("/account");
