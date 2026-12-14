@@ -23,15 +23,20 @@ import type { CategoryRow } from "@/db/schema";
  * result down, so this header stays in the prerendered shell. Two slots, not
  * one node reused — the bar wants a small ghost button, the drawer a
  * full-width one.
+ *
+ * The bag count arrives the same way and for the same reason: it is resolved
+ * from the session and an httpOnly cookie, so only the server can know it.
  */
 export function SiteHeader({
   categories,
   account,
   accountMenu,
+  bag,
 }: {
   categories: CategoryRow[];
   account?: ReactNode;
   accountMenu?: ReactNode;
+  bag?: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   // Marks the category being viewed. `.link-nav[aria-current]` already draws
@@ -88,11 +93,7 @@ export function SiteHeader({
 
         <div className="flex flex-1 items-center justify-end gap-1">
           {account}
-          <Link href="/cart" className="btn btn-ghost btn-sm -mr-3">
-            <BagIcon />
-            <span className="sr-only">Shopping bag, </span>
-            <span aria-hidden>0</span>
-          </Link>
+          {bag}
         </div>
       </div>
 
@@ -206,15 +207,6 @@ function SearchIcon() {
     <svg {...iconProps}>
       <circle cx="7" cy="7" r="4.5" />
       <path d="M10.5 10.5L14.5 14.5" />
-    </svg>
-  );
-}
-
-function BagIcon() {
-  return (
-    <svg {...iconProps}>
-      <path d="M3 4.5h10l-.9 10H3.9L3 4.5z" />
-      <path d="M5.75 6.5v-2a2.25 2.25 0 014.5 0v2" />
     </svg>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AddToBag } from "@/components/add-to-bag";
 import { ProductCard } from "@/components/product-card";
 import { ProductGallery } from "@/components/product-gallery";
 import { services } from "@/data/catalog";
@@ -197,16 +198,10 @@ function BuyColumn({ product }: { product: CatalogProduct }) {
         </p>
       </div>
 
-      {/* No cart exists yet, so this button deliberately does nothing beyond
-          reflecting availability. Wire it to a server action once there is an
-          order table to write to. */}
-      <button
-        type="button"
-        disabled={soldOut}
-        className="btn btn-primary btn-block btn-lg mt-8"
-      >
-        {soldOut ? "Sold out" : "Add to bag"}
-      </button>
+      {/* The stock number above came from the catalogue cache and may be hours
+          old, so the control's enabled state is a hint. `addToBag` re-reads
+          stock inside the transaction that writes, and is the authority. */}
+      <AddToBag product={product} />
 
       {soldOut ? (
         <p className="text-body-sm text-ink-muted mt-3">

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { callAuthEndpoint } from "@/lib/auth-request";
+import { mergeGuestCartFor } from "@/lib/cart-merge";
 import {
   fieldError,
   formError,
@@ -31,11 +32,39 @@ import { loginSchema, registerSchema } from "@/lib/validation/auth";
  *
  * Every failure path echoes back what was typed, minus the passwords, because
  * React empties an uncontrolled form once its action settles.
+ *
+ * Each success path then absorbs the visitor's guest bag into the account —
+ * server-side, before the redirect, and therefore working with JavaScript
+ * disabled. Nothing else in the file moves.
  */
 
 /** Shown for a throttled attempt, on both forms. */
 const THROTTLED =
   "Too many attempts. Wait a few seconds and try again.";
+
+/**
+ * Moves the guest bag into the account that was just established.
+ *
+ * `result.userId` comes from the handler's own response, not from the form and
+ * not from a session read: `headers()` in a Server Action holds the *incoming*
+ * request's headers, so the session this very call created is not visible there
+ * yet. Taking the id from Better Auth's verified response is what makes the
+ * write safe to scope.
+ *
+ * Failures are logged and swallowed on purpose. A bag that could not be merged
+ * is not a reason to refuse a sign-in the library already completed, and the
+ * cookie is still in the jar — the next bag action merges it, because
+ * `reconcileGuestCart` is idempotent.
+ */
+async function absorbGuestBag(userId: string | null): Promise<void> {
+  if (!userId) return;
+
+  try {
+    await mergeGuestCartFor(userId);
+  } catch (error) {
+    console.error("[auth] could not merge the guest cart", error);
+  }
+}
 
 /** FormData yields `File | string | null`; the schemas want a string. */
 function field(formData: FormData, name: string): string {
@@ -91,6 +120,8 @@ export async function register(
     );
   }
 
+  await absorbGuestBag(result.userId);
+
   redirect("/account");
 }
 
@@ -133,6 +164,8 @@ export async function login(
       submitted,
     );
   }
+
+  await absorbGuestBag(result.userId);
 
   redirect("/account");
 }

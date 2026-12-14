@@ -6,9 +6,9 @@ The assignments below cover the current work only. A role can take a different f
 
 | ID | Owner | Current branch | State | Next decision |
 | --- | --- | --- | --- | --- |
-| AUTH-01 | [Backend and security](agents/backend-security.md) | `fix/auth` | Plan review | Agree on throttling, registration feedback and session behavior. |
-| QA-01 | [DevOps and QA](agents/devops-qa.md) | `chore/testing-ci` | Plan review | Choose the first test scope and agree on expected price rounding. |
-| CART-01 | [Fullstack](agents/fullstack.md) | `feature/cart` | Waiting for auth contract | Agree on guest identity and merge behavior at login and registration. |
+| AUTH-01 | [Backend and security](agents/backend-security.md) | `fix/auth` | Integrated locally | Confirm proxy trust before deployment. |
+| QA-01 | [DevOps and QA](agents/devops-qa.md) | `chore/testing-ci` | Integrated locally | Verify hosted CI after an approved push. |
+| CART-01 | [Fullstack](agents/fullstack.md) | `feature/cart` | [Verified locally](reviews/CART-01.md) | Apply pending migrations before rollout. |
 
 ## AUTH-01 — Account flows
 

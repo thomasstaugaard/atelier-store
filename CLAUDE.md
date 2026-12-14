@@ -6,10 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A storefront being built deliberately, one piece at a time. In place: the design system
 (`src/app/globals.css`), the homepage, the product detail page at `/products/[slug]`,
-products/categories/stock in Postgres via Drizzle, and email-and-password authentication
-(`/login`, `/register`, the protected `/account`). Not in place, and not to be invented:
-carts, orders, payments, reviews, wishlists, product variants, and any listing page other
-than the homepage grid. Authentication stops at the four Better Auth tables — no OAuth
+products/categories/stock in Postgres via Drizzle, email-and-password authentication
+(`/login`, `/register`, the protected `/account`), and the shopping bag (`/cart`, guest and
+member, merged at sign-in). Not in place, and not to be invented: orders, payments, reviews,
+wishlists, product variants, and any listing page other than the homepage grid. The bag
+stops at holding items — nothing in it reserves stock, prices an order or takes a payment.
+Authentication uses five Better Auth tables including rate_limit — no OAuth
 providers, no email verification, no password reset, no roles, and nothing hung off
 `user` beyond what signing in needs. Read `README.md` for the setup walkthrough. Keep new
 work inside what was asked for.
@@ -42,9 +44,14 @@ pnpm db:seed        # load the sample catalogue (idempotent upserts)
 pnpm auth:generate  # regenerate Better Auth tables INTO src/db/schema/auth.ts
 ```
 
-There is no test runner and no test files. `pnpm typecheck` and `pnpm lint` are the
-only checks; run `typecheck` rather than bare `tsc`, since `next typegen` produces the
-global route types (`LayoutProps<"/">`, `PageProps<...>`) that `src/app/*` relies on.
+`pnpm typecheck`, `pnpm lint` and `pnpm test` are the checks; run `typecheck` rather than
+bare `tsc`, since `next typegen` produces the global route types (`LayoutProps<"/">`,
+`PageProps<...>`) that `src/app/*` relies on.
+
+`pnpm test` touches no database by construction, which is what lets CI run it without a
+credential. The one database-backed file,
+`src/db/mutations/cart.integration.test.ts`, skips itself unless `CART_TEST_DATABASE_URL`
+points to a disposable database named `atalier_cart_test`. Tests clean up their own synthetic fixtures.
 
 Smoke test: `curl localhost:3000/api/health` should report `"database": "connected"`.
 
@@ -68,13 +75,57 @@ else in it. `store.ts` holds the domain tables. `index.ts` re-exports both, and 
 sibling, never to `auth.ts`.
 
 **`src/lib/dal.ts` is the only place that reads a session.** Nothing else calls
-`auth.api.getSession`. It offers two entry points because `cacheComponents` splits the
+`auth.api.getSession`. It offers three entry points because `cacheComponents` splits the
 problem: `getOptionalUser` / `getCurrentUser` are wrapped in `use cache: private` for
-rendering and must be called inside a `<Suspense>` boundary, while `requireSession` is
-uncached and is what a Server Action uses — an action is not a render, so it cannot read a
-private cache, and it should authorise itself against the live session rather than trust
-what the page was rendered with. Add a protected page by calling the DAL, not by reading
+rendering and must be called inside a `<Suspense>` boundary, while `requireSession` and
+`getSessionUserId` are uncached and are what a Server Action uses — an action is not a
+render, so it cannot read a private cache, and it should authorise itself against the live
+session rather than trust what the page was rendered with. `requireSession` redirects a
+signed-out caller; `getSessionUserId` returns null, which is what an action serving guests
+as well as members needs (the bag). Add a protected page by calling the DAL, not by reading
 cookies.
+
+**The shopping bag is server state, keyed two ways.** `carts.userId` for a signed-in
+customer, `carts.token` — an opaque 32-byte secret in the httpOnly `atalier_cart` cookie —
+for a guest. Only `src/lib/cart-session.ts` knows that cookie exists, and a *read* never
+creates a bag or a cookie, because cookies may only be written from a Server Action or a
+Route Handler. Nothing client-side holds bag state: no store, no context, no
+`localStorage`.
+
+- Guest bags expire after 30 days. Adding, changing or removing a line renews the token lifetime. A merge preserves existing lines even above the 50-product limit for new additions.
+- **Prices are live.** Every total comes from the current `products.priceCents`;
+  `cart_items.addedUnitPriceCents` is a record only, and drives the "was X, now Y" notice.
+- **Stock is read fresh.** No cart code reads stock or price through
+  `src/db/queries/catalog.ts`, whose entries are `use cache` with an hours-long life. The
+  read path and every mutation query `products` directly, inside the same transaction that
+  uses the value. The "Add to bag" button on a prerendered product page is therefore a
+  *hint*; `src/app/cart/actions.ts` is the authority and may clamp or refuse what the button
+  allowed. Nothing reserves or decrements stock — that is checkout's job.
+- **`src/db/queries/cart.ts` is deliberately uncached**, wrapped in React `cache()` for
+  per-request dedupe only. A bag must be read-your-writes, and a shared or private cache
+  entry would hand back a stale count straight after an add.
+- **Every write takes a transaction-scoped advisory lock first**, keyed by user id or token
+  (hashed in TypeScript, `src/lib/cart.ts`), and computes quantities in SQL rather than
+  reading them into JavaScript and writing them back. When both keys are needed the user key
+  is locked first; the merge is the only operation taking two, which is what makes deadlock
+  structurally impossible. The partial unique index `carts_user_active_key` and the unique
+  index on `(cart_id, product_id)` are the database-level backstops.
+- **The merge runs guest → member only, and is idempotent.** `reconcileGuestCart` bails out
+  unless the guest bag is still `active` with `userId is null`, so a repeat finds a `merged`
+  tombstone instead of doubling a quantity. It sums quantities, then clamps to fresh stock.
+  A bag that already has an owner is never adopted.
+- **Two trigger points, both server-side:** `login` and `register` in
+  `src/app/(auth)/actions.ts` call `mergeGuestCartFor(result.userId)` after the Better Auth
+  call succeeds, and every bag action calls `mergeGuestCartForSession()` first so a sign-in
+  path added later cannot skip it. The id comes from the handler's own response, never from a
+  session read at that point: `headers()` in a Server Action holds the *incoming* request's
+  headers, so the session the call just minted is not visible there yet. When a second
+  sign-in path arrives (OAuth, magic links), the durable home for this is
+  `databaseHooks.session.create.after` in `src/lib/auth.ts`, and the action-level calls come
+  out.
+- **The merge helper is not a Server Action.** `src/lib/cart-merge.ts` is a plain server
+  module because every export of a `"use server"` file is a callable endpoint — an exported
+  merge taking a user id would let anyone POST a guest token into someone else's account.
 
 **Password rules live in two files that must agree.** `src/lib/validation/auth.ts` exports
 `PASSWORD_MIN_LENGTH` / `PASSWORD_MAX_LENGTH`, and `src/lib/auth.ts` passes those same

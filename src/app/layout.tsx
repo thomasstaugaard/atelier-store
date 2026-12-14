@@ -5,6 +5,7 @@ import {
   AccountLink,
   AccountLinkFallback,
 } from "@/components/account-link";
+import { CartBadge, CartBadgeFallback } from "@/components/cart-badge";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getCategories } from "@/db/queries/catalog";
@@ -54,6 +55,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           accountMenu={
             <Suspense fallback={<AccountLinkFallback variant="drawer" />}>
               <AccountLink variant="drawer" />
+            </Suspense>
+          }
+          bag={
+            <Suspense fallback={<CartBadgeFallback />}>
+              <CartBadge />
             </Suspense>
           }
         />

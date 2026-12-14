@@ -26,7 +26,25 @@ import { env } from "./env";
 export type AuthEndpoint = "/sign-in/email" | "/sign-up/email";
 
 export type AuthCallResult =
-  | { ok: true }
+  | {
+      ok: true;
+      /**
+       * The id of the account this call just signed in or created, read out of
+       * the handler's own response body.
+       *
+       * It is here because a Server Action cannot see the session it has just
+       * minted: `headers()` returns the *incoming* request's headers, and the
+       * new session cookie was written to the action's cookie store below. A
+       * session read at the call site would therefore still describe the
+       * signed-out visitor. This id comes from Better Auth's own verified
+       * response — not from a request body — which is what makes it safe to
+       * scope a write to.
+       *
+       * Null if the body ever stops carrying a user, in which case callers skip
+       * whatever they would have done with it rather than guessing.
+       */
+      userId: string | null;
+    }
   | { ok: false; status: number; code: string | null };
 
 /**
@@ -85,7 +103,7 @@ export async function callAuthEndpoint(
 
   await forwardSetCookie(response);
 
-  if (response.ok) return { ok: true };
+  if (response.ok) return { ok: true, userId: await readUserId(response) };
 
   return { ok: false, status: response.status, code: await readErrorCode(response) };
 }
@@ -113,6 +131,28 @@ async function forwardSetCookie(response: Response): Promise<void> {
     if (!key) return;
     store.set(key, value.value, toCookieOptions(value));
   });
+}
+
+/**
+ * `user.id` from a successful sign-in or sign-up response
+ * (`dist/api/routes/sign-in.mjs`, `sign-up.mjs`), or null if the body is not
+ * the expected shape. Never throws: a parse failure must not turn a completed
+ * sign-in into a failed one.
+ */
+async function readUserId(response: Response): Promise<string | null> {
+  try {
+    const body: unknown = await response.json();
+
+    if (body && typeof body === "object" && "user" in body) {
+      const { user } = body as { user?: { id?: unknown } | null };
+
+      return typeof user?.id === "string" ? user.id : null;
+    }
+  } catch {
+    // No body, or not JSON.
+  }
+
+  return null;
 }
 
 /**
