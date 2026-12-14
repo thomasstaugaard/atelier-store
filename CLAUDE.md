@@ -125,6 +125,8 @@ installed on this machine.
 
 ## AI Development Workflow
 
+For an assigned task, find its ID in [the backlog](docs/BACKLOG.md) and read the linked role brief. Confirm the current worktree and branch before editing. See [the roadmap](docs/ROADMAP.md) for handoffs and approvals. Planned features require an approved scope before implementation.
+
 ### Codex — Planning and Review
 - Owns technical planning and architecture proposals.
 - Defines requirements and acceptance criteria.

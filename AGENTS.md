@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Atalier coordination
+
+For agent coordination, consult [the backlog](docs/BACKLOG.md) and [delivery workflow](docs/ROADMAP.md). Codex plans, coordinates and independently reviews. Claude writes application code and tests. Include the relevant role brief and task ID in each handoff.
