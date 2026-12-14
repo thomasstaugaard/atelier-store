@@ -30,18 +30,29 @@ export function ProductCard({
   // Availability wins the corner: a "New" flag on something you cannot buy
   // reads as a mistake.
   const badge = soldOut ? "Sold out" : product.badge;
+  // Nothing requires a product to have been photographed: `product_images`
+  // points at `products`, not the other way round, so a row with an empty
+  // gallery is legal. Destructured rather than indexed, because every product
+  // page is prerendered — one image-less row read as `images[0].url` fails the
+  // whole build, not just its own cell.
+  const [cover] = product.images;
 
   return (
     <article>
       <Link href={`/products/${product.slug}`} className="group block no-underline">
         <div className="aspect-product hover-zoom relative">
-          <Image
-            src={product.images[0].url}
-            alt={product.images[0].alt}
-            fill
-            sizes={sizes}
-            className={`object-cover${soldOut ? " opacity-60" : ""}`}
-          />
+          {/* No cover keeps the frame rather than collapsing it: the inset
+              surface `aspect-product` already paints reads as a quiet
+              placeholder, which is how the category tiles treat the same gap. */}
+          {cover ? (
+            <Image
+              src={cover.url}
+              alt={cover.alt}
+              fill
+              sizes={sizes}
+              className={`object-cover${soldOut ? " opacity-60" : ""}`}
+            />
+          ) : null}
           {badge ? (
             <span className="bg-paper text-eyebrow absolute top-3 left-3 px-2.5 py-1.5 uppercase">
               {badge}

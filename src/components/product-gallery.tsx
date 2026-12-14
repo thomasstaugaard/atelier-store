@@ -12,6 +12,18 @@ import type { ProductImageRow } from "@/db/schema";
  * over half the width from `lg` up and the whole of it below.
  */
 export function ProductGallery({ images }: { images: ProductImageRow[] }) {
+  // An un-photographed product still has to fill its column: the detail page
+  // is a two-track grid, and an empty gallery would leave the buy column
+  // floating beside nothing. One empty frame holds the shape, the same way a
+  // product card and a category tile do.
+  if (images.length === 0) {
+    return (
+      <div className="gap-grid grid grid-cols-1">
+        <div className="aspect-product relative" />
+      </div>
+    );
+  }
+
   return (
     <div className="gap-grid grid grid-cols-1">
       {images.map((image, index) => (

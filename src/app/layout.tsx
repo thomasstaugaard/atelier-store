@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
+import {
+  AccountLink,
+  AccountLinkFallback,
+} from "@/components/account-link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getCategories } from "@/db/queries/catalog";
@@ -34,7 +39,24 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <SiteHeader categories={categories} />
+        {/* The session is read inside these boundaries, not above them: an
+            await on it out here would hold the whole layout — {children}
+            included — behind the request, and the storefront would stop
+            prerendering. Each fallback reserves the control's width so the
+            header does not reflow when the session lands. */}
+        <SiteHeader
+          categories={categories}
+          account={
+            <Suspense fallback={<AccountLinkFallback />}>
+              <AccountLink />
+            </Suspense>
+          }
+          accountMenu={
+            <Suspense fallback={<AccountLinkFallback variant="drawer" />}>
+              <AccountLink variant="drawer" />
+            </Suspense>
+          }
+        />
         <main id="main" className="flex-1">
           {children}
         </main>

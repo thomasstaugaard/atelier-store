@@ -4,15 +4,28 @@ import { nextCookies } from "better-auth/next-js";
 
 import { db, schema } from "../db";
 import { env } from "./env";
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from "./validation/auth";
 
 /**
  * Better Auth server instance.
  *
- * This is wiring only: the adapter, the secret and the base URL. Providers,
- * email verification, roles and the rest get enabled here as they are needed.
+ * Email and password only. The four tables it needs — `user`, `session`,
+ * `account`, `verification` — are already generated into
+ * `src/db/schema/auth.ts` and applied; regenerate with `pnpm auth:generate`
+ * and migrate with `pnpm db:migrate` if this config grows a feature that
+ * wants another table.
  *
- * The tables this adapter expects do not exist yet — generate them with
- * `npm run auth:generate`, then `npm run db:migrate`.
+ * Passwords are hashed with scrypt from `node:crypto`, on libuv's thread pool
+ * so hashing does not block the event loop. That is the library default and
+ * there is nothing to configure; hand-rolled hashing would only be a way to
+ * get it wrong.
+ *
+ * Social providers, email verification and roles get enabled here as they are
+ * needed. Verification is off because there is no mail transport yet, so
+ * `user.emailVerified` stays false for everyone.
  */
 export const auth = betterAuth({
   appName: "atalier-store",
@@ -28,7 +41,38 @@ export const auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
+    // Stated rather than inherited, because `src/lib/validation/auth.ts`
+    // enforces the same two numbers. If they drift, the form reports a field
+    // error the library would have accepted, or hands it input it rejects —
+    // which arrives as a thrown APIError instead of a message under the input.
+    minPasswordLength: PASSWORD_MIN_LENGTH,
+    maxPasswordLength: PASSWORD_MAX_LENGTH,
   },
+
+  session: {
+    // Seven days, refreshed once a day. Both are the library defaults, written
+    // out so the lifetime of a session is readable here rather than implied.
+    expiresIn: 60 * 60 * 24 * 7,
+    updateAge: 60 * 60 * 24,
+    // Left off deliberately. A cookie cache would let Better Auth refresh the
+    // session cookie during a read, and a Server Component cannot set cookies
+    // — only the route handler at /api/auth/[...all] can. Session reads in
+    // `src/lib/dal.ts` therefore hit the database and are cached by Next.
+    cookieCache: { enabled: false },
+  },
+
+  rateLimit: {
+    // Enabled in development too; the default is production-only, which means
+    // the throttle is never exercised while the flow is being built. Storage
+    // is in-memory, so it neither survives a restart nor spans instances — on
+    // more than one instance, move it to "database" (that adds a `rateLimit`
+    // model, so regenerate the schema and migrate).
+    enabled: true,
+    window: 10,
+    max: 100,
+  },
+
+  trustedOrigins: [env.appUrl],
 
   // Keeps `setCookie` working from server actions. Must stay last.
   plugins: [nextCookies()],

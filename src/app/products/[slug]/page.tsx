@@ -34,13 +34,20 @@ export async function generateMetadata({
 
   if (!product) return { title: "Product not found" };
 
+  // An image-less product is legal in the schema, and this runs for every
+  // product at build time — indexing `images[0]` here would fail the whole
+  // build rather than degrade one card. Omitted entirely when there is no
+  // frame: an `images` key with nothing usable in it is worse than no key,
+  // because a scraper will render the empty card.
+  const [cover] = product.images;
+
   return {
     title: product.name,
     description: product.description,
     openGraph: {
       title: product.name,
       description: product.description,
-      images: [{ url: product.images[0].url, alt: product.images[0].alt }],
+      ...(cover ? { images: [{ url: cover.url, alt: cover.alt }] } : {}),
     },
   };
 }

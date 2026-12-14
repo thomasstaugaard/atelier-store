@@ -322,14 +322,20 @@ async function main() {
           .delete(productImages)
           .where(eq(productImages.productId, product.id));
 
-        await tx.insert(productImages).values(
-          seed.images.map((image, position) => ({
-            productId: product.id,
-            url: image.url,
-            alt: image.alt,
-            position,
-          })),
-        );
+        // Guarded because Drizzle rejects an empty `values([])`: a seed entry
+        // with no images would otherwise abort the transaction and roll back
+        // the whole catalogue. The storefront renders a product without a
+        // frame, so the seed should be able to write one.
+        if (seed.images.length > 0) {
+          await tx.insert(productImages).values(
+            seed.images.map((image, position) => ({
+              productId: product.id,
+              url: image.url,
+              alt: image.alt,
+              position,
+            })),
+          );
+        }
       }
     });
 

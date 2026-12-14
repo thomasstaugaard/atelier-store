@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import type { CategoryRow } from "@/db/schema";
 
@@ -16,8 +16,23 @@ import type { CategoryRow } from "@/db/schema";
  *
  * Categories arrive as a prop rather than being imported: this is a client
  * component and cannot reach the database. The root layout reads them.
+ *
+ * The account control arrives the same way, and for a second reason: it
+ * depends on the session, which under `cacheComponents` may only be read
+ * inside a `<Suspense>` boundary. The layout renders it there and passes the
+ * result down, so this header stays in the prerendered shell. Two slots, not
+ * one node reused — the bar wants a small ghost button, the drawer a
+ * full-width one.
  */
-export function SiteHeader({ categories }: { categories: CategoryRow[] }) {
+export function SiteHeader({
+  categories,
+  account,
+  accountMenu,
+}: {
+  categories: CategoryRow[];
+  account?: ReactNode;
+  accountMenu?: ReactNode;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   // Marks the category being viewed. `.link-nav[aria-current]` already draws
   // the underline the hover state wipes in, so the desktop nav needs nothing
@@ -72,9 +87,7 @@ export function SiteHeader({ categories }: { categories: CategoryRow[] }) {
         </Link>
 
         <div className="flex flex-1 items-center justify-end gap-1">
-          <Link href="/account" className="btn btn-ghost btn-sm hidden sm:inline-flex">
-            Account
-          </Link>
+          {account}
           <Link href="/cart" className="btn btn-ghost btn-sm -mr-3">
             <BagIcon />
             <span className="sr-only">Shopping bag, </span>
@@ -149,9 +162,7 @@ export function SiteHeader({ categories }: { categories: CategoryRow[] }) {
             </nav>
 
             <div className="mt-auto flex flex-col gap-2 px-5 py-6">
-              <Link href="/account" className="btn btn-outline btn-block">
-                Account
-              </Link>
+              {accountMenu}
               <Link href="/search" className="btn btn-ghost btn-block">
                 Search
               </Link>

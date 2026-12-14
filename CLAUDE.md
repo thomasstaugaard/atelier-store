@@ -5,11 +5,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Scope
 
 A storefront being built deliberately, one piece at a time. In place: the design system
-(`src/app/globals.css`), the homepage, the product detail page at `/products/[slug]`, and
-products/categories/stock in Postgres via Drizzle. Not in place, and not to be invented:
+(`src/app/globals.css`), the homepage, the product detail page at `/products/[slug]`,
+products/categories/stock in Postgres via Drizzle, and email-and-password authentication
+(`/login`, `/register`, the protected `/account`). Not in place, and not to be invented:
 carts, orders, payments, reviews, wishlists, product variants, and any listing page other
-than the homepage grid. Read `README.md` for the setup walkthrough. Keep new work inside
-what was asked for.
+than the homepage grid. Authentication stops at the four Better Auth tables — no OAuth
+providers, no email verification, no password reset, no roles, and nothing hung off
+`user` beyond what signing in needs. Read `README.md` for the setup walkthrough. Keep new
+work inside what was asked for.
 
 ## Read the Next.js docs first
 
@@ -64,6 +67,21 @@ else in it. `store.ts` holds the domain tables. `index.ts` re-exports both, and 
 `src/db/index.ts` and `drizzle.config.ts` read. Add new domain tables to `store.ts` or a
 sibling, never to `auth.ts`.
 
+**`src/lib/dal.ts` is the only place that reads a session.** Nothing else calls
+`auth.api.getSession`. It offers two entry points because `cacheComponents` splits the
+problem: `getOptionalUser` / `getCurrentUser` are wrapped in `use cache: private` for
+rendering and must be called inside a `<Suspense>` boundary, while `requireSession` is
+uncached and is what a Server Action uses — an action is not a render, so it cannot read a
+private cache, and it should authorise itself against the live session rather than trust
+what the page was rendered with. Add a protected page by calling the DAL, not by reading
+cookies.
+
+**Password rules live in two files that must agree.** `src/lib/validation/auth.ts` exports
+`PASSWORD_MIN_LENGTH` / `PASSWORD_MAX_LENGTH`, and `src/lib/auth.ts` passes those same
+constants to `emailAndPassword`. If they drift, the form either rejects input Better Auth
+would accept or hands it input it rejects, which surfaces as a thrown `APIError` instead of
+a message under the input.
+
 **Relative imports in `src/lib/auth.ts` and `src/db/index.ts` are deliberate.** The Better
 Auth CLI loads these files outside Next and cannot resolve the `@/*` alias. Same reason
 `src/db/index.ts` has no `server-only` import. Use `@/*` everywhere else.
@@ -103,3 +121,36 @@ installed on this machine.
 - Tailwind v4 is wired as a Turbopack CSS loader rule, not PostCSS. There is no
   `tailwind.config.*` and no `postcss.config.*` — `src/app/globals.css` is just
   `@import "tailwindcss"`, and configuration belongs in that CSS file.
+
+
+## AI Development Workflow
+
+### Codex — Planning and Review
+- Owns technical planning and architecture proposals.
+- Defines requirements and acceptance criteria.
+- Reviews implementation plans.
+- Performs independent code reviews and security analysis.
+- Runs and evaluates tests.
+
+### Claude Code — Implementation
+- Implements approved plans provided by Codex.
+- Follows existing architecture, project conventions and skills.
+- Avoids unnecessary replanning and duplicate analysis.
+- Does not expand the scope without approval.
+- Reports architectural conflicts before proceeding.
+- Runs essential implementation checks.
+- Fixes confirmed issues identified by Codex.
+
+### Shared Rules
+- Use pnpm as the package manager.
+- Preserve the existing architecture and design system.
+- Store implementation plans in docs/plans/.
+- Store review findings in docs/reviews/.
+- Avoid simultaneous edits to the same files.
+- Do not commit or push without user approval.
+- Minimize unnecessary token usage and duplicate work.
+
+### Human Approval
+- The user approves architectural decisions.
+- The user approves implementation plans.
+- The user approves final changes and commits.
