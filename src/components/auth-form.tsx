@@ -31,12 +31,14 @@ export type AuthField = {
 };
 
 export function AuthForm({
+  checkout,
   action,
   fields,
   submitLabel,
   pendingLabel,
   footer,
 }: {
+  checkout: boolean;
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   fields: AuthField[];
   submitLabel: string;
@@ -49,6 +51,7 @@ export function AuthForm({
 
   return (
     <form action={formAction} noValidate className="flex flex-col gap-6">
+      {checkout ? <input type="hidden" name="checkout" value="1" /> : null}
       {/* Announced when it appears, since submitting moves focus nowhere. */}
       {state.error ? (
         <p className="form-error" role="alert">

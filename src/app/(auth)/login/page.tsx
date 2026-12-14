@@ -9,12 +9,10 @@ export const metadata: Metadata = {
   description: "Sign in to your Atalier account.",
 };
 
-/**
- * Static: the form is the same markup for everyone, and the session is read
- * only by the header. Nothing here touches the request, so the page
- * prerenders and the action runs on submit.
- */
-export default function LoginPage() {
+export const instant = false;
+
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const checkout = (await searchParams).checkout === "1";
   return (
     <>
       <header className="mb-10">
@@ -26,6 +24,7 @@ export default function LoginPage() {
       </header>
 
       <AuthForm
+        checkout={checkout}
         action={login}
         submitLabel="Sign in"
         pendingLabel="Signing in…"
@@ -47,7 +46,7 @@ export default function LoginPage() {
         footer={{
           prompt: "No account yet?",
           linkLabel: "Create one",
-          href: "/register",
+          href: checkout ? "/register?checkout=1" : "/register",
         }}
       />
     </>

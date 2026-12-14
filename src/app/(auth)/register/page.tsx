@@ -10,7 +10,10 @@ export const metadata: Metadata = {
   description: "Create an Atalier account.",
 };
 
-export default function RegisterPage() {
+export const instant = false;
+
+export default async function RegisterPage({ searchParams }: PageProps<"/register">) {
+  const checkout = (await searchParams).checkout === "1";
   return (
     <>
       <header className="mb-10">
@@ -22,6 +25,7 @@ export default function RegisterPage() {
       </header>
 
       <AuthForm
+        checkout={checkout}
         action={register}
         submitLabel="Create account"
         pendingLabel="Creating account…"
@@ -58,7 +62,7 @@ export default function RegisterPage() {
         footer={{
           prompt: "Already have an account?",
           linkLabel: "Sign in",
-          href: "/login",
+          href: checkout ? "/login?checkout=1" : "/login",
         }}
       />
     </>

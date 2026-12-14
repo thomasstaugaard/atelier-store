@@ -7,8 +7,8 @@
  * Drizzle client and drizzle-kit, so `priceCents` becomes `price_cents` in SQL.
  * Naming a column here would only create a second source of truth.
  *
- * Scope is products, categories, stock and shopping bags. No variants or
- * orders yet.
+ * Scope is products, categories, stock and shopping bags. Orders live in
+ * orders.ts.
  */
 import { relations, sql } from "drizzle-orm";
 import {
@@ -23,7 +23,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
-import { user } from "./auth";
+import { user } from "./auth.ts";
 
 /** Every table carries these, so rows can be ordered and audited by age. */
 const timestamps = {

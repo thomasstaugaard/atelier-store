@@ -1,7 +1,7 @@
 /**
  * Seeds the catalogue with the sample data the storefront shipped with.
  *
- *   npm run db:seed
+ *   pnpm db:seed
  *
  * Idempotent: every write is an upsert keyed on `slug`, so running it twice
  * updates rather than duplicates, and a half-finished run can be repeated.

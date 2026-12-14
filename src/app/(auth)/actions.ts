@@ -122,7 +122,7 @@ export async function register(
 
   await absorbGuestBag(result.userId);
 
-  redirect("/account");
+  redirect(formData.get("checkout") === "1" ? "/checkout" : "/account");
 }
 
 export async function login(
@@ -167,5 +167,5 @@ export async function login(
 
   await absorbGuestBag(result.userId);
 
-  redirect("/account");
+  redirect(formData.get("checkout") === "1" ? "/checkout" : "/account");
 }

@@ -10,11 +10,6 @@ import { formatPrice } from "@/lib/product";
  * there is no stored total to go stale when a price is edited. Sold-out lines
  * contribute nothing, so the subtotal is always one the customer could actually
  * be charged.
- *
- * The checkout affordance is deliberately inert: orders and payments are
- * separate tasks, and a button that looked live would be a promise the shop
- * cannot keep. It is disabled rather than absent so the column reads as
- * finished rather than unfinished.
  */
 export function CartSummary({ cart }: { cart: CartView }) {
   return (
@@ -57,23 +52,10 @@ export function CartSummary({ cart }: { cart: CartView }) {
           </div>
         </dl>
 
-        <p className="text-body-sm text-ink-subtle">
-          Taxes are calculated at checkout.
-        </p>
-
-        <div>
-          <button
-            type="button"
-            disabled
-            aria-describedby="checkout-note"
-            className="btn btn-primary btn-block btn-lg"
-          >
-            Checkout
-          </button>
-          <p id="checkout-note" className="field-hint">
-            Checkout is not open yet. Your bag is saved.
-          </p>
-        </div>
+        <Link href="/checkout" className="btn btn-primary btn-block btn-lg">
+          Review order
+        </Link>
+        <p className="field-hint">Sign in to check out. Test payments only.</p>
 
         <Link href="/" className="link-quiet text-body-sm text-center">
           Continue shopping

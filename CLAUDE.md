@@ -8,9 +8,9 @@ A storefront being built deliberately, one piece at a time. In place: the design
 (`src/app/globals.css`), the homepage, the product detail page at `/products/[slug]`,
 products/categories/stock in Postgres via Drizzle, email-and-password authentication
 (`/login`, `/register`, the protected `/account`), and the shopping bag (`/cart`, guest and
-member, merged at sign-in). Not in place, and not to be invented: orders, payments, reviews,
-wishlists, product variants, and any listing page other than the homepage grid. The bag
-stops at holding items — nothing in it reserves stock, prices an order or takes a payment.
+member, merged at sign-in), member-only checkout, test orders and Stripe test payments.
+The cart itself reserves no stock. A pending order reserves stock until payment or expiry.
+See `docs/plans/ORD-01.md` before editing the payment lifecycle.
 Authentication uses five Better Auth tables including rate_limit — no OAuth
 providers, no email verification, no password reset, no roles, and nothing hung off
 `user` beyond what signing in needs. Read `README.md` for the setup walkthrough. Keep new
@@ -49,7 +49,7 @@ bare `tsc`, since `next typegen` produces the global route types (`LayoutProps<"
 `PageProps<...>`) that `src/app/*` relies on.
 
 `pnpm test` touches no database by construction, which is what lets CI run it without a
-credential. The one database-backed file,
+credential. The cart database suite,
 `src/db/mutations/cart.integration.test.ts`, skips itself unless `CART_TEST_DATABASE_URL`
 points to a disposable database named `atalier_cart_test`. Tests clean up their own synthetic fixtures.
 
@@ -147,16 +147,11 @@ which suits a long-lived server and not a per-request serverless runtime — if 
 deployed to one, either point `DATABASE_URL` at Neon's pooled endpoint or move back to
 `drizzle-orm/neon-http` (one fetch per query, Neon only, no transactions).
 
-**Environment variables live in `.env`.** It holds all five keys that
-`.env.example` documents — `DATABASE_URL`, `DATABASE_URL_UNPOOLED`,
-`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL` — and is gitignored:
-`.gitignore` ignores `.env*` and re-includes only `.env.example`, which is the committed
-template. `.env.local` is no longer used; Next loads it ahead of `.env` if one is
-restored, and `db:seed` reads both, so a leftover copy silently wins. (The error text in
-`src/lib/env.ts` still says "Copy .env.example to .env.local" and is out of date.)
-
-Development runs against a local database, `atalier_store`, on the Postgres already
-installed on this machine.
+**Local configuration.** Keep secrets out of Git. Local overrides live in
+`.env.local` and take priority over `.env` for Next, migrations and seed. Never
+overwrite an existing local file from the template. Confirm both URLs target the
+intended environment before running any mutation. Test payments require server-only
+Stripe test credentials. Live payments are out of scope.
 
 **Two connection strings.** `DATABASE_URL` is pooled and used at runtime;
 `DATABASE_URL_UNPOOLED` is direct and used by drizzle-kit for migrations.

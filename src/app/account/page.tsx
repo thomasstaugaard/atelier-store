@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { orderHistory } from "@/db/orders";
+import { exactPrice } from "@/lib/order";
 import { requireSession } from "@/lib/dal";
 
 import { logout } from "./actions";
@@ -43,6 +45,7 @@ export const instant = false;
 export default async function AccountPage() {
   const { user } = await requireSession();
 
+  const history = await orderHistory(user.id);
   const memberSince = new Intl.DateTimeFormat("en-GB", {
     year: "numeric",
     month: "long",
@@ -73,6 +76,17 @@ export default async function AccountPage() {
         <Row label="Member since" value={memberSince} />
       </dl>
 
+      <section className="mt-10">
+        <h2 className="text-display-sm mb-4">Test orders</h2>
+        {history.length === 0 && <p className="text-ink-muted">No orders yet.</p>}
+        {history.map(order => (
+          <Link key={order.id} href={`/account/orders/${order.id}`}
+            className="border-line flex flex-wrap justify-between gap-3 border-b py-4">
+            <span>#{order.id.slice(0, 8).toUpperCase()} · {order.status}</span>
+            <span className="price">{exactPrice(order.totalCents)}</span>
+          </Link>
+        ))}
+      </section>
       <form action={logout} className="mt-10">
         <button type="submit" className="btn btn-outline btn-block">
           Sign out
