@@ -1,0 +1,103 @@
+name: CI
+
+# Four independent checks, run in parallel so a failure in one does not hide the
+# others. None of them needs a credential: `src/lib/env.ts` exposes environment
+# variables as lazy getters and `src/db/index.ts` wraps Drizzle in a Proxy that
+# connects on first use, so lint and typecheck import the app without a database,
+# and the unit tests touch no database by construction.
+#
+# `pnpm build` is deliberately absent: it reads Postgres through
+# `generateStaticParams`, so it needs a database. That job is planned separately
+# in docs/plans/QA-01.md and is not part of this workflow.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+# A second push to the same branch cancels the first; no value in finishing a run
+# against a superseded commit.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Runs `next typegen` first, which writes the global route types
+      # (`LayoutProps`, `PageProps`) that src/app/* depends on. Bare `tsc` fails
+      # without it.
+      - run: pnpm typecheck
+
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # The pinned release binary rather than gitleaks/gitleaks-action, which
+      # requires a GITLEAKS_LICENSE secret for organisation-owned repositories.
+      # This couples to nothing and needs no secret of its own.
+      - name: Install gitleaks
+        env:
+          GITLEAKS_VERSION: 8.30.1
+        run: |
+          set -euo pipefail
+          curl -sSfL \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          sudo install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks
+          gitleaks version
+
+      # Scans the working tree, not history. A full-history scan would fail on
+      # every run because of a credential committed before this workflow existed,
+      # and a permanently red check is an ignored check. History is scanned on
+      # demand by secret-scan-history.yml instead.
+      #
+      # --config is passed explicitly rather than relying on gitleaks finding
+      # `(target)/.gitleaks.toml` on its own: the repo config extends the default
+      # ruleset with a Neon password rule (`npg_...`), which the defaults alone
+      # do not match inside a connection string.
+      #
+      # --redact so a finding never prints the secret itself into a public log.
+      - name: Scan working tree
+        run: gitleaks dir . --config .gitleaks.toml --redact --verbose --no-banner

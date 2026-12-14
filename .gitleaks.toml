@@ -1,0 +1,34 @@
+# Gitleaks configuration for atalier-store.
+#
+# Extends the bundled ruleset instead of replacing it: `useDefault` keeps every
+# upstream rule, and the one rule below closes the single gap the QA-01 review
+# found in gitleaks 8.30.1 — no default rule matches a Neon Postgres password
+# (`npg_...`) when it sits inside a `postgresql://user:password@host/db`
+# connection string, which is the form the historical credential took. The
+# default `generic-api-key` rule catches such a token only when it stands alone
+# after a keyword, so the committed `.env.example` scanned clean.
+#
+# `.env.example` is not allowlisted here or by the default config, so a Neon
+# credential pasted into the committed template is a finding like any other.
+#
+# Both workflows pass this file to `--config` explicitly rather than relying on
+# gitleaks' discovery of `(target)/.gitleaks.toml`, so the ruleset in force does
+# not depend on which directory a scan is pointed at.
+
+title = "atalier-store"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "neon-database-password"
+description = "Neon Postgres password"
+# Unanchored, so it matches both a bare token and one embedded in a connection
+# string. The minimum suffix length is 12 because that is the length of the
+# historical credential; raising it to match Neon's longer generated passwords
+# would scan that credential clean, which is the bug this rule exists to fix.
+# There is no allowlist: `npg_` plus 12 or more alphanumerics is treated as a
+# credential wherever it appears. Underscore-separated placeholders such as
+# `npg_your_password_here` do not match and need no exemption.
+regex = '''\bnpg_[A-Za-z0-9]{12,64}\b'''
+keywords = ["npg_"]
