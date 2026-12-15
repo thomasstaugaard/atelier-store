@@ -22,11 +22,28 @@ export type StockState = "in-stock" | "low-stock" | "sold-out";
 /** Narrow on purpose: anything carrying a stock count can be passed in. */
 type HasStock = { stock: number };
 
+/**
+ * A price, with cents only when there are any.
+ *
+ * `$180`, not `$180.00`: the storefront's typography treats a whole-dollar
+ * price as one unbroken number, and that stays. But a price that is not a whole
+ * number of dollars is shown in full — rounding `$12.99` to `$13` on a card and
+ * charging `$12.99` at checkout is a lie about the price, and nothing in the
+ * schema keeps prices whole (`products_price_cents_positive` requires only that
+ * they are positive). Admin can now set any amount, so this is no longer
+ * latent.
+ *
+ * `src/lib/order.ts`'s `exactPrice` is still the one to use where cents must
+ * always show — an order, an invoice, the admin tables.
+ */
 export function formatPrice(cents: number): string {
+  const digits = cents % 100 === 0 ? 0 : 2;
+
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
   }).format(cents / 100);
 }
 

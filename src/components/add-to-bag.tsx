@@ -38,7 +38,7 @@ export function AddToBag({ product }: { product: CatalogProduct }) {
   const ceiling = Math.max(1, Math.min(MAX_LINE_QUANTITY, product.stock));
 
   return (
-    <form action={formAction} className="mt-8">
+    <form action={formAction} className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-stretch gap-3 lg:mt-6 lg:grid-cols-1">
       <input type="hidden" name="productId" value={product.id} />
       {/* The posted quantity. A `type="number"` input would be a second way to
           set it, and a hostile one — the action parses and clamps regardless. */}
@@ -46,7 +46,7 @@ export function AddToBag({ product }: { product: CatalogProduct }) {
 
       {!soldOut ? (
         <div className="flex items-center gap-4">
-          <span className="text-caps text-ink-muted">Quantity</span>
+          <span className="text-caps text-ink-muted hidden lg:inline">Quantity</span>
           <QuantityStepper
             value={quantity}
             max={ceiling}
@@ -64,7 +64,7 @@ export function AddToBag({ product }: { product: CatalogProduct }) {
         type="submit"
         disabled={soldOut || pending}
         aria-describedby={state.message ? messageId : undefined}
-        className="btn btn-primary btn-block btn-lg mt-5"
+        className={`btn btn-primary btn-block px-2 lg:mt-2 ${soldOut ? "col-span-full" : ""}`}
       >
         {soldOut ? "Sold out" : pending ? "Adding…" : "Add to bag"}
       </button>
@@ -75,12 +75,12 @@ export function AddToBag({ product }: { product: CatalogProduct }) {
         <p
           id={messageId}
           role="status"
-          className={state.ok ? "field-hint" : "field-error"}
+          className={state.ok ? "field-hint col-span-full" : "field-error col-span-full"}
         >
           {state.message}
         </p>
       ) : state.ok ? (
-        <p id={messageId} role="status" className="field-hint">
+        <p id={messageId} role="status" className="field-hint col-span-full">
           Added to your bag.{" "}
           <Link href="/cart" className="link">
             View bag

@@ -10,11 +10,18 @@ products/categories/stock in Postgres via Drizzle, email-and-password authentica
 (`/login`, `/register`, the protected `/account`), and the shopping bag (`/cart`, guest and
 member, merged at sign-in), member-only checkout, test orders and Stripe test payments.
 The cart itself reserves no stock. A pending order reserves stock until payment or expiry.
-See `docs/plans/ORD-01.md` before editing the payment lifecycle.
+See `docs/plans/ORD-01.md` before editing the payment lifecycle. `/admin` adds product
+creation, editing and confirmed deletion plus read-only orders, gated on a server-only
+`ADMIN_USER_ID`; see `docs/plans/ADMIN-01.md`. The edit screen uploads product
+photography to git-ignored local storage, served from `/media/{uuid}.webp`; see
+`docs/plans/IMG-01.md`. `/search` filters the catalogue by term, category, price and
+availability from a GET form, uncached and unpaginated; see `docs/plans/SEARCH-01.md`.
 Authentication uses five Better Auth tables including rate_limit — no OAuth
-providers, no email verification, no password reset, no roles, and nothing hung off
+providers, no email verification, no roles, and nothing hung off
 `user` beyond what signing in needs. Read `README.md` for the setup walkthrough. Keep new
 work inside what was asked for.
+Favorites stay in browser storage. Password reset uses Better Auth and the mail
+transport in src/lib/reset-mail.ts. See docs/DEPLOYMENT.md.
 
 ## Read the Next.js docs first
 
@@ -82,7 +89,13 @@ rendering and must be called inside a `<Suspense>` boundary, while `requireSessi
 render, so it cannot read a private cache, and it should authorise itself against the live
 session rather than trust what the page was rendered with. `requireSession` redirects a
 signed-out caller; `getSessionUserId` returns null, which is what an action serving guests
-as well as members needs (the bag). Add a protected page by calling the DAL, not by reading
+as well as members needs (the bag). `requireAdminSession` adds the one authorisation rule
+in `src/lib/admin.ts` — the authenticated id must equal the server-only `ADMIN_USER_ID`,
+unset meaning nobody — and answers `notFound()` to everyone else, so `/admin` is
+indistinguishable from a route that does not exist. An `/admin` page calls
+`requireAdminPage`, which awaits `connection()` first: Better Auth reads the clock while
+resolving a session, which the prerender pass flags as unstable input on a page that takes
+no `params` or `searchParams`. Add a protected page by calling the DAL, not by reading
 cookies.
 
 **The shopping bag is server state, keyed two ways.** `carts.userId` for a signed-in
@@ -173,14 +186,15 @@ Stripe test credentials. Live payments are out of scope.
 
 For an assigned task, find its ID in [the backlog](docs/BACKLOG.md) and read the linked role brief. Confirm the current worktree and branch before editing. See [the roadmap](docs/ROADMAP.md) for handoffs and approvals. Planned features require an approved scope before implementation.
 
-### Codex — Planning and Review
+### Codex — Planning, implementation and review
+- Implements local tasks and tests by default.
 - Owns technical planning and architecture proposals.
 - Defines requirements and acceptance criteria.
 - Reviews implementation plans.
-- Performs independent code reviews and security analysis.
+- Reviews changes and identifies whether review was independent.
 - Runs and evaluates tests.
 
-### Claude Code — Implementation
+### Claude Code — Only when Thomas requests delegation
 - Implements approved plans provided by Codex.
 - Follows existing architecture, project conventions and skills.
 - Avoids unnecessary replanning and duplicate analysis.
@@ -193,7 +207,7 @@ For an assigned task, find its ID in [the backlog](docs/BACKLOG.md) and read the
 - Use pnpm as the package manager.
 - Preserve the existing architecture and design system.
 - Store implementation plans in docs/plans/.
-- At feature completion, append a [short handoff](docs/plans/README.md#feature-handoff) to the task plan. Leave the next feature to a fresh Claude session.
+- At feature completion, append a [short handoff](docs/plans/README.md#feature-handoff) to the task plan.
 - Store review findings in docs/reviews/.
 - Avoid simultaneous edits to the same files.
 - Do not commit or push without user approval.

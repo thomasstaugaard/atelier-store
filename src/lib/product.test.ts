@@ -34,32 +34,22 @@ describe("formatPrice", () => {
   });
 
   /**
-   * CURRENT BEHAVIOUR, PINNED — NOT AN ENDORSEMENT.
+   * DECIDED under ADMIN-01, replacing the pinned rounding behaviour.
    *
-   * `formatPrice` sets `maximumFractionDigits: 0`, so any price that is not a
-   * whole number of dollars is rounded for display: $129.50 is shown as $130,
-   * and one cent is shown as $0.
-   *
-   * Every seeded product is a whole dollar amount, so this is latent rather than
-   * live, and nothing in the schema keeps it that way — `products_price_cents_positive`
-   * requires `price_cents > 0`, not a multiple of 100.
-   *
-   * These assertions exist to make the behaviour visible and to fail loudly if
-   * anyone changes the formatter without deciding to. Thomas approved preserving
-   * the current formatting for QA-01; the decision to show cents is tracked as
-   * the `test.todo` below and belongs to whoever owns pricing.
+   * `formatPrice` used `maximumFractionDigits: 0`, which rounded any price that
+   * was not a whole number of dollars: $12.99 rendered as $13 while checkout
+   * charged $12.99. Latent while every seeded product was a whole dollar, and
+   * live the moment an administrator could type a price. Whole-dollar styling
+   * is unchanged — the decision was to show cents, not to show `.00`.
    */
-  test("rounds sub-dollar precision away (known, pending a product decision)", () => {
-    expect(formatPrice(12_950)).toBe("$130");
-    expect(formatPrice(12_999)).toBe("$130");
-    expect(formatPrice(149)).toBe("$1");
-    expect(formatPrice(150)).toBe("$2");
-    expect(formatPrice(1)).toBe("$0");
+  test("shows two decimals when a price has non-zero cents", () => {
+    expect(formatPrice(12_950)).toBe("$129.50");
+    expect(formatPrice(12_999)).toBe("$129.99");
+    expect(formatPrice(149)).toBe("$1.49");
+    expect(formatPrice(150)).toBe("$1.50");
+    expect(formatPrice(1)).toBe("$0.01");
+    expect(formatPrice(320_050)).toBe("$3,200.50");
   });
-
-  test.todo(
-    "shows two decimals when a price has non-zero cents (pending decision: $129.50, not $130)",
-  );
 });
 
 describe("stockState", () => {

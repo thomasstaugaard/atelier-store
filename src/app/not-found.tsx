@@ -16,9 +16,8 @@ import Link from "next/link";
  * of them, and a visitor who mistypes a category should land somewhere that
  * still looks like the shop and offers a way back into it.
  *
- * The three links are routes that exist. Resisting the urge to offer search
- * here: `/search` is in the header but is not built, and a 404 that leads to
- * another 404 is worse than one that leads nowhere.
+ * Every link here is a route that exists. Search is among them now that
+ * `/search` is built: a mistyped product name is exactly what it answers.
  */
 
 export const metadata: Metadata = {
@@ -44,6 +43,9 @@ export default function NotFound() {
         </Link>
         <Link href="/new" className="btn btn-outline">
           New arrivals
+        </Link>
+        <Link href="/search" className="btn btn-outline">
+          Search
         </Link>
       </div>
 

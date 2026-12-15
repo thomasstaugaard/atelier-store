@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 
 import { db, schema } from "../db";
+import { resetMailConfigured, sendResetPassword } from "./reset-mail";
 import { env } from "./env";
 import {
   PASSWORD_MAX_LENGTH,
@@ -24,7 +25,7 @@ import {
  * get it wrong.
  *
  * Social providers, email verification and roles get enabled here as they are
- * needed. Verification is off because there is no mail transport yet, so
+ * needed. Verification is off, so
  * `user.emailVerified` stays false for everyone.
  */
 export const auth = betterAuth({
@@ -41,6 +42,9 @@ export const auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
+    sendResetPassword: resetMailConfigured() ? sendResetPassword : undefined,
+    resetPasswordTokenExpiresIn: 30 * 60,
+    revokeSessionsOnPasswordReset: true,
     // Stated rather than inherited, because `src/lib/validation/auth.ts`
     // enforces the same two numbers. If they drift, the form reports a field
     // error the library would have accepted, or hands it input it rejects —

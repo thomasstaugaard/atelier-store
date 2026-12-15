@@ -13,14 +13,14 @@ Baseline reviewed on 14 December 2026 at `cbf138f`. The catalog, product pages a
 
 ## How we work
 
-Thomas prioritizes outcomes and approves architecture, implementation plans and final changes. Codex coordinates scope, checks dependencies, independently reviews the actual diff and verifies results. Claude implements approved tasks and fixes verified findings.
+Thomas prioritizes outcomes and approves architecture, implementation plans and final changes. Codex handles planning, implementation, testing and self-review. Use one agent at a time. Delegate to Claude only at Thomas’s request.
 
 1. Choose a [backlog item](BACKLOG.md). Confirm the working directory, branch, baseline and Git status. Read local project instructions and the relevant role brief.
 2. Agree on acceptance criteria and ownership of shared files. Record the [plan](plans/README.md) and any [architecture decision](architecture/decisions/README.md) that needs approval.
 3. After approval, implement in the assigned worktree. Coordinate changes to the lockfile, schema, migrations, auth actions and shared UI. Worktrees share external services, so use isolated test data.
-4. Claude reports changed files, checks and limitations. Codex checks the diff including untracked files, records the [review](reviews/README.md) and sends confirmed issues back to Claude.
+4. Review the diff including untracked files, fix findings, verify results and record the [review](reviews/README.md). Label self-review clearly.
 5. Thomas approves final changes and commits. Obtain explicit approval before pushing, changing production, performing destructive operations or migrating shared databases.
-6. Keep the same session through review and fixes. Claude saves a [short handoff](plans/README.md#feature-handoff) and Codex verifies it before closing the task.
-7. After integration, assign the next feature on a fresh branch from the agreed baseline. Start a new Claude session in the correct worktree. Provide the task ID, role brief and only relevant handoffs. Do not resume or fork the previous feature's conversation.
+6. Keep the same session through review and fixes. The implementer saves a [short handoff](plans/README.md#feature-handoff) and Codex verifies it before closing the task.
+7. After integration, assign the next feature on a fresh branch from the agreed baseline. If Thomas requests Claude, start a new session in the correct worktree. Provide the task ID, role brief and only relevant handoffs. Do not resume or fork the previous feature's conversation.
 
 Do not copy secrets into plans, prompts, reviews or logs. Keep private environment files outside Git.

@@ -1,14 +1,6 @@
 name: CI
 
-# Four independent checks, run in parallel so a failure in one does not hide the
-# others. None of them needs a credential: `src/lib/env.ts` exposes environment
-# variables as lazy getters and `src/db/index.ts` wraps Drizzle in a Proxy that
-# connects on first use, so lint and typecheck import the app without a database,
-# and the unit tests touch no database by construction.
-#
-# `pnpm build` is deliberately absent: it reads Postgres through
-# `generateStaticParams`, so it needs a database. That job is planned separately
-# in docs/plans/QA-01.md and is not part of this workflow.
+# Production builds use a disposable Postgres service and sample catalog.
 
 on:
   push:
@@ -101,3 +93,44 @@ jobs:
       # --redact so a finding never prints the secret itself into a public log.
       - name: Scan working tree
         run: gitleaks dir . --config .gitleaks.toml --redact --verbose --no-banner
+
+  build:
+    name: Build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: atalier_ci
+          POSTGRES_PASSWORD: local_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d atalier_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:local_ci_only@127.0.0.1:5432/atalier_ci
+      BETTER_AUTH_URL: http://localhost:3000
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Generate an ephemeral auth secret
+        run: echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - run: pnpm db:migrate
+      - run: pnpm db:seed
+      - run: pnpm build
+      - name: Check production server
+        run: |
+          pnpm start &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://localhost:3000/api/health | grep -q '"connected"'
+          curl -fsS http://localhost:3000/search -o /dev/null
+          curl -fsS http://localhost:3000/favorites -o /dev/null

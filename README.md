@@ -97,3 +97,11 @@ drizzle.config.ts                drizzle-kit configuration
 - **Relative imports in `src/lib/auth.ts` and `src/db/index.ts`** are deliberate.
   The Better Auth CLI loads these files outside Next and cannot resolve the
   `@/*` alias. Use `@/*` freely everywhere else.
+
+## Favorites and password recovery
+
+Save up to 100 pieces per browser on /favorites. Anyone using the same browser profile can see them. Clearing site storage removes them.
+
+The sign-in page links to /forgot-password. Configure RESEND_API_KEY and RESET_FROM_EMAIL or, for development only, set RESET_MAIL_DIR to a private absolute directory outside the project. Restart the dev server. The local outbox takes precedence and writes one private text file per requested link. Only use it with test accounts. Treat these files as credentials and clear them after testing. Without a configured transport the request form reports that recovery is unavailable.
+
+See [staging deployment](docs/DEPLOYMENT.md) for runtime settings and rollback.

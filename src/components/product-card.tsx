@@ -1,3 +1,4 @@
+import { FavoriteButton } from "@/components/favorite-button";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -38,7 +39,7 @@ export function ProductCard({
   const [cover] = product.images;
 
   return (
-    <article>
+    <article className="relative min-w-0">
       <Link href={`/products/${product.slug}`} className="group block no-underline">
         <div className="aspect-product hover-zoom relative">
           {/* No cover keeps the frame rather than collapsing it: the inset
@@ -91,6 +92,7 @@ export function ProductCard({
           ) : null}
         </div>
       </Link>
+      <FavoriteButton id={product.id} name={product.name} compact />
     </article>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { CategoryRow } from "@/db/schema";
 
@@ -38,6 +38,7 @@ export function SiteHeader({
   accountMenu?: ReactNode;
   bag?: ReactNode;
 }) {
+  const drawer = useRef<HTMLDialogElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   // Marks the category being viewed. `.link-nav[aria-current]` already draws
   // the underline the hover state wipes in, so the desktop nav needs nothing
@@ -48,16 +49,17 @@ export function SiteHeader({
   useEffect(() => {
     if (!menuOpen) return;
 
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
-    };
-
-    document.addEventListener("keydown", onKeyDown);
+    const dialog = drawer.current;
+    dialog?.showModal();
+    const desktop = window.matchMedia("(min-width: 48rem)");
+    const closeOnDesktop = () => { if (desktop.matches) setMenuOpen(false); };
+    desktop.addEventListener("change", closeOnDesktop);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
+      desktop.removeEventListener("change", closeOnDesktop);
+      dialog?.close();
       document.body.style.overflow = previousOverflow;
     };
   }, [menuOpen]);
@@ -92,6 +94,9 @@ export function SiteHeader({
         </Link>
 
         <div className="flex flex-1 items-center justify-end gap-1">
+          <Link href="/favorites" className="btn btn-ghost btn-sm hidden md:inline-flex">
+            Favorites
+          </Link>
           {account}
           {bag}
         </div>
@@ -99,7 +104,7 @@ export function SiteHeader({
 
       {/* Desktop category navigation. */}
       <nav aria-label="Categories" className="container-full hidden pb-3 md:block">
-        <ul className="flex items-center justify-center gap-8">
+        <ul className="flex items-center flex-wrap justify-center gap-x-6 gap-y-2">
           {categories.map((category) => (
             <li key={category.slug}>
               <Link
@@ -118,9 +123,14 @@ export function SiteHeader({
 
       {/* Mobile drawer. Rendered only when open so it stays out of the a11y tree. */}
       {menuOpen ? (
-        <div className="fixed inset-0 z-50 md:hidden">
+        <dialog ref={drawer} aria-label="Store menu" onCancel={() => setMenuOpen(false)}
+          onClick={event => {
+            if (event.target instanceof Element && event.target.closest("a")) setMenuOpen(false);
+          }}
+          className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 md:hidden">
           <button
             type="button"
+            tabIndex={-1}
             aria-label="Close menu"
             className="absolute inset-0 bg-black/40"
             onClick={() => setMenuOpen(false)}
@@ -163,13 +173,18 @@ export function SiteHeader({
             </nav>
 
             <div className="mt-auto flex flex-col gap-2 px-5 py-6">
+              <Link href="/favorites" className="btn btn-outline btn-block">Favorites</Link>
               {accountMenu}
-              <Link href="/search" className="btn btn-ghost btn-block">
+              <Link
+                href="/search"
+                className="btn btn-ghost btn-block"
+                onClick={() => setMenuOpen(false)}
+              >
                 Search
               </Link>
             </div>
           </div>
-        </div>
+        </dialog>
       ) : null}
     </header>
   );

@@ -23,7 +23,7 @@ import { env } from "./env";
  */
 
 /** The endpoints the account forms post to. */
-export type AuthEndpoint = "/sign-in/email" | "/sign-up/email";
+export type AuthEndpoint = "/sign-in/email" | "/sign-up/email" | "/request-password-reset";
 
 export type AuthCallResult =
   | {

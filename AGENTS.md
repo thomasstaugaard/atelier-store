@@ -18,6 +18,6 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Atalier coordination
 
-For agent coordination, consult [the backlog](docs/BACKLOG.md) and [delivery workflow](docs/ROADMAP.md). Codex plans, coordinates and independently reviews. Claude writes application code and tests. Include the relevant role brief and task ID in each handoff.
+Codex handles planning, application code, tests and review by default. Use one agent at a time. Consult [the backlog](docs/BACKLOG.md) and [delivery workflow](docs/ROADMAP.md). Record the task ID, verify the previous handoff and preserve local work. Distinguish self-review from an independent review.
 
-Before assigning another feature, verify the [handoff](docs/plans/README.md#feature-handoff) is saved. Start a fresh Claude session in the assigned worktree and pass only the context needed for that task. Keep active sessions through review and fixes.
+Only delegate to Claude when Thomas explicitly requests it. For a delegated task include the role brief and task ID, start a fresh session in the assigned worktree and retain it through fixes. Ask Thomas before commits, pushes, destructive operations, production changes or shared migrations.

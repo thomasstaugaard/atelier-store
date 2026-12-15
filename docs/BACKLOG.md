@@ -9,6 +9,11 @@ The assignments below cover the current work only. A role can take a different f
 | AUTH-01 | [Backend and security](agents/backend-security.md) | `fix/auth` | Integrated locally | Confirm proxy trust before deployment. |
 | QA-01 | [DevOps and QA](agents/devops-qa.md) | `chore/testing-ci` | Integrated locally | Verify hosted CI after an approved push. |
 | CART-01 | [Fullstack](agents/fullstack.md) | `feature/cart` | [Verified locally](reviews/CART-01.md) | Apply pending migrations before rollout. |
+| [ADMIN-01](plans/ADMIN-01.md) | [Fullstack](agents/fullstack.md) | `feature/admin` | [Verified locally](reviews/ADMIN-01.md) | Local access confirmed. |
+| [IMG-01](plans/IMG-01.md) | [Fullstack](agents/fullstack.md) | `feature/admin` | [Verified locally](reviews/IMG-01.md) | Plan persistent storage before deployment. |
+| [SEARCH-01](plans/SEARCH-01.md) | [Fullstack](agents/fullstack.md) | `feature/admin` | [Verified locally](reviews/SEARCH-01.md) | Add pagination when the catalog grows. |
+| [STORE-02](plans/STORE-02.md) | Codex | `feature/admin` | [Verified locally](reviews/STORE-02.md) | Configure staging and mail delivery. |
+| [UX-01](plans/UX-01.md) | Codex | `feature/admin` | [Verified locally](reviews/UX-01.md) | Check on physical phones. |
 
 ## AUTH-01 — Account flows
 

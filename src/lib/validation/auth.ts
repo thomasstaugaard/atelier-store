@@ -56,3 +56,11 @@ export const loginSchema = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const resetPasswordSchema = z.object({
+  password,
+  confirmPassword: z.string().min(1, "Confirm your password."),
+}).refine(value => value.password === value.confirmPassword, {
+  message: "Both passwords must match.",
+  path: ["confirmPassword"],
+});

@@ -1,8 +1,10 @@
 import "server-only";
 
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 
+import { isAdminUser } from "./admin";
 import { auth, type Session } from "./auth";
 
 /**
@@ -27,6 +29,9 @@ import { auth, type Session } from "./auth";
  *              caller.
  *   Optional   `getSessionUserId`, uncached and non-redirecting, for an action
  *              that must serve guests as well as members.
+ *   Admin      `requireAdminSession`, uncached, for `/admin` and its actions.
+ *              Same live read, plus the one authorisation rule in
+ *              `src/lib/admin.ts`.
  *
  * `import "server-only"` is safe here, unlike in `src/db/index.ts`: nothing
  * outside Next loads this module, so no CLI has to resolve it.
@@ -116,4 +121,49 @@ export async function requireSession(): Promise<Session> {
   if (!session) redirect("/login");
 
   return session;
+}
+
+/**
+ * The live session of the one administrator, or a refusal. For every `/admin`
+ * page and every administrative Server Action — both, because a layout is not
+ * a security boundary: it renders once for a subtree and an action does not
+ * render at all.
+ *
+ * Read fresh, like `requireSession`, and never from the private render cache:
+ * authorisation is decided against the session the request carries, not against
+ * whatever a cached page was rendered with.
+ *
+ * A signed-out visitor is redirected to sign in; a signed-in non-administrator
+ * gets `notFound()` rather than a 403, so `/admin` is indistinguishable from a
+ * route that does not exist. Authorisation is re-derived here on every call —
+ * nothing downstream re-checks, and nothing accepts an id from a caller.
+ */
+export async function requireAdminSession(): Promise<Session> {
+  const session = await requireSession();
+
+  if (!isAdminUser(session.user.id)) notFound();
+
+  return session;
+}
+
+/**
+ * The same check, for an `/admin` **page**: it waits for a request before
+ * reading the session.
+ *
+ * Why the extra await. Better Auth calls `new Date()` while resolving a
+ * session, which is a request-time value, and a page that reads nothing else
+ * from the request — `/admin/orders` and `/admin/products/new` take no `params`
+ * and no `searchParams` — starts out in the prerender pass, where Next flags
+ * that call as unstable input. `connection()` is the documented way to say
+ * "this needs the request", so the session read happens after the render has
+ * been deferred rather than during the shell.
+ *
+ * Pages only. A Server Action is not a render and has nothing to defer, so the
+ * actions in `src/app/admin/actions.ts` keep calling `requireAdminSession`
+ * directly; `connection()` belongs to rendering.
+ */
+export async function requireAdminPage(): Promise<Session> {
+  await connection();
+
+  return requireAdminSession();
 }

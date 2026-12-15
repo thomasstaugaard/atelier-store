@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 
 import { AuthForm } from "@/components/auth-form";
@@ -49,6 +50,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           href: checkout ? "/register?checkout=1" : "/register",
         }}
       />
+      <p className="mt-5 text-center"><Link className="link" href="/forgot-password">Forgot your password?</Link></p>
     </>
   );
 }

@@ -17,9 +17,9 @@ import type { CategoryRow } from "@/db/schema";
  * names the category, repeating it on every cell is noise.
  *
  * This is a root-level dynamic segment, so it answers for any single-segment
- * path no static route claims — /about and /search reach it too. Static
- * routes win over dynamic ones, so /new and /products/* are untouched, and
- * anything that is not a category slug falls through to `notFound()`.
+ * path no static route claims — /about reaches it too. Static routes win over
+ * dynamic ones, so /new, /search and /products/* are untouched, and anything
+ * that is not a category slug falls through to `notFound()`.
  */
 
 /**
