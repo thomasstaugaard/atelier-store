@@ -20,6 +20,9 @@
 # production
 /build
 
+# uploaded product imagery (local storage; see src/lib/media.ts)
+/.uploads/
+
 # misc
 .DS_Store
 *.pem

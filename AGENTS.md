@@ -15,3 +15,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Atalier coordination
+
+Codex handles planning, application code, tests and review by default. Use one agent at a time. Consult [the backlog](docs/BACKLOG.md) and [delivery workflow](docs/ROADMAP.md). Record the task ID, verify the previous handoff and preserve local work. Distinguish self-review from an independent review.
+
+Only delegate to Claude when Thomas explicitly requests it. For a delegated task include the role brief and task ID, start a fresh session in the assigned worktree and retain it through fixes. Ask Thomas before commits, pushes, destructive operations, production changes or shared migrations.

@@ -33,7 +33,7 @@ export default async function NewArrivalsPage() {
     <>
       <div className="container-full">
         {/* Matches the product page's breadcrumb, one level shallower. */}
-        <nav aria-label="Breadcrumb" className="py-5">
+        <nav aria-label="Breadcrumb" className="py-3 md:py-5">
           <ol className="text-body-sm text-ink-muted flex flex-wrap items-center gap-2">
             <li>
               <Link href="/" className="link-quiet">
@@ -52,32 +52,23 @@ export default async function NewArrivalsPage() {
         className="container-full pb-section-sm"
         aria-labelledby="new-arrivals-heading"
       >
-        <header className="border-line border-b pb-8">
-          <p className="eyebrow">Just in</p>
-          <h1 id="new-arrivals-heading" className="text-display-lg mt-3">
-            New arrivals
-          </h1>
-          <p className="text-body-sm text-ink-muted mt-4 max-w-measure">
-            The latest pieces to reach the atelier, newest first.
-          </p>
+        <header className="border-line mb-5 flex flex-wrap items-end justify-between gap-3 border-b pb-4 md:mb-8 md:pb-6">
+          <div>
+            <h1 id="new-arrivals-heading" className="text-display-lg">New arrivals</h1>
+            <p className="text-body-sm text-ink-muted mt-2">
+              {products.length === NEW_ARRIVALS_LIMIT ? "Latest " : ""}
+              {products.length} {products.length === 1 ? "piece" : "pieces"}
+            </p>
+          </div>
+          <Link href="/search" className="link text-caps py-1">Filter all pieces</Link>
         </header>
 
         {products.length > 0 ? (
-          <>
-            {/* Below the rule rather than beside the heading, where it would
-                compete with it. It counts what is on the page, which is the
-                whole catalogue only while that fits under NEW_ARRIVALS_LIMIT;
-                it becomes "showing n of m" when pagination lands. */}
-            <p className="text-body-sm text-ink-subtle mt-6">
-              {products.length} {products.length === 1 ? "piece" : "pieces"}
-            </p>
-
-            <div className="grid-products mt-8">
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
-          </>
+          <div className="grid-products">
+            {products.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
         ) : (
           <p className="text-body-lg text-ink-muted mt-10 max-w-measure">
             Nothing has arrived yet. The next delivery is on its way —{" "}

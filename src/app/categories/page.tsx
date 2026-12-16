@@ -8,12 +8,6 @@ import { getCategoryIndex } from "@/db/queries/catalog";
  * Category index — one frame per category, and the way into `/[category]`
  * from somewhere other than the header nav.
  *
- * The tile is the homepage's featured-collection frame: portrait crop, slow
- * zoom on hover, caption beneath. It is rebuilt here rather than shared,
- * because the homepage's version carries a marketing caption and this one
- * carries a count — extracting a component for two tiles that agree on
- * nothing but their proportions would be the wrong abstraction.
- *
  * A static route, so it wins over the `/[category]` dynamic segment and no
  * category may be slugged "categories" without colliding. None is.
  */

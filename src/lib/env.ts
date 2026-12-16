@@ -33,6 +33,27 @@ export const env = {
     return required("BETTER_AUTH_SECRET");
   },
 
+  /**
+   * The single account allowed into `/admin`, by Better Auth user id.
+   *
+   * Optional and never required: unset means no one is an administrator, which
+   * is the deny-by-default the feature is built on. Not a secret in the
+   * cryptographic sense, but server-only all the same — it is an authorisation
+   * input, so it is read here and never exposed to a client bundle.
+   */
+  get adminUserId() {
+    return process.env.ADMIN_USER_ID?.trim() ?? "";
+  },
+
+  /**
+   * Where uploaded product imagery is written. Empty means the default in
+   * `src/lib/media.ts` — a git-ignored directory under the project root, which
+   * is local storage and needs a persistent volume before a deployment.
+   */
+  get mediaDir() {
+    return process.env.MEDIA_DIR?.trim() ?? "";
+  },
+
   get appUrl() {
     return (
       process.env.BETTER_AUTH_URL ??

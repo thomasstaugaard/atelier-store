@@ -461,6 +461,77 @@
     transform: scaleX(1);
   }
 
+  /* --- Forms -------------------------------------------------------------
+     Fields match the buttons: same 48px floor, same hairline, same transition,
+     same square corners. The label sits above the control as an uppercase
+     micro-label rather than inside it as a placeholder — a placeholder
+     disappears the moment typing starts, which is when the label is needed.
+     The invalid state keys off `aria-invalid`, so what is drawn and what a
+     screen reader announces cannot drift apart. */
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: --spacing(2);
+  }
+
+  .label {
+    font-size: var(--text-label);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+  }
+
+  .input {
+    min-block-size: 3rem;
+    inline-size: 100%;
+    padding-inline: --spacing(4);
+    padding-block: --spacing(3);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-none);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-size: var(--text-body);
+    transition:
+      border-color var(--duration-brand) var(--ease-brand),
+      background-color var(--duration-brand) var(--ease-brand);
+  }
+
+  .input:hover:not(:disabled, [aria-invalid="true"]) {
+    border-color: var(--color-ink);
+  }
+
+  .input:disabled {
+    background-color: var(--color-paper-inset);
+    color: var(--color-ink-subtle);
+    cursor: not-allowed;
+  }
+
+  .input[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+
+  /* Per-field message, under the control it belongs to. */
+  .field-error {
+    font-size: var(--text-body-sm);
+    color: var(--color-danger);
+  }
+
+  .field-hint {
+    font-size: var(--text-body-sm);
+    color: var(--color-ink-muted);
+  }
+
+  /* Form-level failure — a rejected sign-in, an address already registered.
+     Outlined rather than filled: a tinted panel would be the only block of
+     flat colour in the system. */
+  .form-error {
+    border: 1px solid var(--color-danger);
+    padding-inline: --spacing(4);
+    padding-block: --spacing(3);
+    font-size: var(--text-body-sm);
+    color: var(--color-danger);
+  }
+
   /* --- Type roles --------------------------------------------------------- */
 
   /* Uppercase micro-label above a heading, on a badge, or as a category tag. */
@@ -639,5 +710,35 @@
     &:hover > :is(img, picture, video) {
       transform: scale(1.04);
     }
+  }
+}
+
+@media (width < 48rem) {
+  .input { font-size: 1rem; min-inline-size: 0; }
+  .btn-sm { min-block-size: 2.75rem; min-inline-size: 2.75rem; }
+  .btn { white-space: normal; line-height: 1.3; }
+  .btn-lg { padding-inline: 1rem; }
+  .grid-products { column-gap: 0.75rem; row-gap: 1.75rem; }
+  .grid-products article, main h1, main dd { overflow-wrap: anywhere; }
+  #mobile-nav { padding-bottom: env(safe-area-inset-bottom); overscroll-behavior: contain; }
+  .btn-sm { padding-inline: 0.875rem; }
+}
+
+.store-hero {
+  min-height: clamp(31rem, 76svh, 58rem);
+  background: var(--color-paper-contrast);
+}
+
+.store-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgb(0 0 0 / 78%), transparent 64%);
+}
+
+@media (width >= 48rem) {
+  .store-hero::before {
+    background: linear-gradient(65deg, rgb(0 0 0 / 78%), rgb(0 0 0 / 38%) 40%, transparent 72%);
   }
 }

@@ -1,7 +1,9 @@
+import { FavoriteButton } from "@/components/favorite-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AddToBag } from "@/components/add-to-bag";
 import { ProductCard } from "@/components/product-card";
 import { ProductGallery } from "@/components/product-gallery";
 import { services } from "@/data/catalog";
@@ -34,13 +36,20 @@ export async function generateMetadata({
 
   if (!product) return { title: "Product not found" };
 
+  // An image-less product is legal in the schema, and this runs for every
+  // product at build time — indexing `images[0]` here would fail the whole
+  // build rather than degrade one card. Omitted entirely when there is no
+  // frame: an `images` key with nothing usable in it is worse than no key,
+  // because a scraper will render the empty card.
+  const [cover] = product.images;
+
   return {
     title: product.name,
     description: product.description,
     openGraph: {
       title: product.name,
       description: product.description,
-      images: [{ url: product.images[0].url, alt: product.images[0].alt }],
+      ...(cover ? { images: [{ url: cover.url, alt: cover.alt }] } : {}),
     },
   };
 }
@@ -78,7 +87,7 @@ export default async function ProductPage({
          * Breadcrumb. The category link points at the same route the header
          * and the homepage rail use, so the three agree.
          * -------------------------------------------------------------- */}
-        <nav aria-label="Breadcrumb" className="py-5">
+        <nav aria-label="Breadcrumb" className="py-3 lg:py-5">
           <ol className="text-body-sm text-ink-muted flex flex-wrap items-center gap-2">
             <li>
               <Link href="/" className="link-quiet">
@@ -103,7 +112,7 @@ export default async function ProductPage({
          * beside it from `lg` up, which is the point at which the two fit
          * side by side. Below that they stack, image first.
          * -------------------------------------------------------------- */}
-        <div className="gap-grid grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-12">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-12">
           <ProductGallery images={product.images} />
           <BuyColumn product={product} />
         </div>
@@ -148,79 +157,63 @@ function BuyColumn({ product }: { product: CatalogProduct }) {
 
   return (
     <div className="lg:sticky lg:top-40 lg:self-start lg:py-4">
-      <p className="eyebrow">
-        <Link href={`/${product.category.slug}`} className="link-quiet">
-          {product.category.name}
-        </Link>
-      </p>
-
-      <h1 className="text-display-md mt-3">{product.name}</h1>
-
-      <p className="price mt-5 text-base">
-        {onSale ? (
-          <>
-            <span className="price-sale">
-              {formatPrice(product.priceCents)}
-            </span>{" "}
-            <span className="price-was">
-              {formatPrice(product.compareAtPriceCents!)}
-            </span>
-            <span className="sr-only">, reduced from the original price</span>
-          </>
-        ) : (
-          formatPrice(product.priceCents)
-        )}
-      </p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h1 className="text-display-md">{product.name}</h1>
+        <p className="price text-base">
+          {onSale ? (
+            <>
+              <span className="price-sale">
+                {formatPrice(product.priceCents)}
+              </span>{" "}
+              <span className="price-was">
+                {formatPrice(product.compareAtPriceCents!)}
+              </span>
+              <span className="sr-only">, reduced from the original price</span>
+            </>
+          ) : (
+            formatPrice(product.priceCents)
+          )}
+        </p>
+      </div>
 
       <StockLine product={product} />
+
+      <AddToBag product={product} />
+      <FavoriteButton id={product.id} name={product.name} />
+
+      {soldOut && (
+        <Link href={`/${product.category.slug}`} className="link mt-4 inline-block">
+          Browse {product.category.name.toLowerCase()}
+        </Link>
+      )}
 
       <p className="text-body-sm text-ink-muted mt-6 max-w-measure">
         {product.description}
       </p>
-
-      {/* Colours are shown, not selectable: there is one photographed
-          colourway per product, so a swatch that changed nothing would be a
-          lie. This becomes a control when variants reach the schema. */}
-      <div className="mt-7">
-        <h2 className="text-caps">
-          {product.colors.length > 1 ? "Colours" : "Colour"}
-        </h2>
-        <p className="text-body-sm text-ink-muted mt-2">
+      {product.colors.length > 0 && (
+        <p className="text-body-sm text-ink-muted mt-4">
+          <span className="text-caps text-ink mr-3">
+            {product.colors.length > 1 ? "Colours" : "Colour"}
+          </span>
           {product.colors.join(", ")}
         </p>
-      </div>
+      )}
 
-      {/* No cart exists yet, so this button deliberately does nothing beyond
-          reflecting availability. Wire it to a server action once there is an
-          order table to write to. */}
-      <button
-        type="button"
-        disabled={soldOut}
-        className="btn btn-primary btn-block btn-lg mt-8"
-      >
-        {soldOut ? "Sold out" : "Add to bag"}
-      </button>
-
-      {soldOut ? (
-        <p className="text-body-sm text-ink-muted mt-3">
-          This piece has sold through. A client advisor can tell you whether it
-          is due back.
-        </p>
-      ) : null}
-
-      <div className="border-line mt-10 border-t pt-6">
-        <h2 className="text-caps">Details</h2>
-        <ul className="text-body-sm text-ink-muted mt-3 space-y-2">
-          {product.details.map((detail) => (
-            <li key={detail}>{detail}</li>
-          ))}
-        </ul>
-      </div>
+      {product.details.length > 0 && (
+        <div className="border-line mt-6 border-t pt-6">
+          <h2 className="text-caps">Details</h2>
+          <ul className="text-body-sm text-ink-muted mt-3 space-y-2">
+            {product.details.map((detail) => (
+              <li key={detail}>{detail}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* The same promises the homepage strip makes, repeated at the point of
           decision. Read from the one list, so they cannot drift apart. */}
       <ul className="border-line mt-6 border-t pt-6">
-        {services.slice(0, 3).map((service) => (
+        {services.map((service) => (
           <li key={service.title} className="mt-3 first:mt-0">
             <h3 className="text-body-sm">{service.title}</h3>
             <p className="text-body-sm text-ink-subtle">{service.body}</p>
