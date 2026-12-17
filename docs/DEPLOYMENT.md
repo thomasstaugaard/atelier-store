@@ -30,3 +30,7 @@ app and the container generates pages against the existing private database at
 startup so rendered product IDs match the demo. GitHub CI runs type checking.
 Recheck both phases when upgrading Next.js. The container does not seed or
 migrate the shared database. Coordinate schema changes separately before release.
+
+To verify automatic deployment, compare `git rev-parse origin/main` after a fetch
+with the commit in `railway deployment list --service storefront --json` from
+the linked demo directory. Check for a new deployment before manually redeploying.
