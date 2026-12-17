@@ -7,6 +7,8 @@ RUN pnpm install --frozen-lockfile
 COPY src ./src
 COPY next.config.ts tsconfig.json ./
 ENV NEXT_TELEMETRY_DISABLED=1
+ARG NEXT_PUBLIC_APP_URL
 USER node
+RUN node_modules/.bin/next build --experimental-build-mode compile
 # Railway private Postgres is available at runtime. Prerender with real catalogue IDs.
-CMD ["sh", "-ec", "node_modules/.bin/next build && exec node_modules/.bin/next start -H 0.0.0.0"]
+CMD ["sh", "-ec", "node_modules/.bin/next build --experimental-build-mode generate && exec node_modules/.bin/next start -H 0.0.0.0"]

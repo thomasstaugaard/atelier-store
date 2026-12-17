@@ -6,3 +6,4 @@
 !src/**
 !next.config.ts
 !tsconfig.json
+!railway.toml
