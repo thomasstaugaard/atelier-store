@@ -67,10 +67,10 @@ export function SiteHeader({
   return (
     <header className="border-line bg-paper sticky top-0 z-50 border-b">
       <p className="bg-paper-contrast text-ink-contrast text-eyebrow px-gutter py-2.5 text-center uppercase">
-        Complimentary delivery and returns on every order
+        Complimentary delivery and returns<span className="hidden sm:inline"> on every order</span>
       </p>
 
-      <div className="container-full flex items-center justify-between gap-4 py-4 md:py-5">
+      <div className="container-full flex items-center justify-between gap-1 py-2 md:gap-4 md:py-5">
         {/* Left: drawer toggle on mobile, search on desktop. */}
         <div className="flex flex-1 items-center gap-1">
           <button
@@ -83,9 +83,9 @@ export function SiteHeader({
             <MenuIcon />
             <span className="sr-only">Open menu</span>
           </button>
-          <Link href="/search" className="btn btn-ghost btn-sm -ml-3 hidden md:inline-flex">
+          <Link href="/search" className="btn btn-ghost btn-sm -ml-3 max-md:w-11 max-md:px-0">
             <SearchIcon />
-            Search
+            <span className="sr-only md:not-sr-only">Search</span>
           </Link>
         </div>
 
@@ -180,7 +180,7 @@ export function SiteHeader({
                 className="btn btn-ghost btn-block"
                 onClick={() => setMenuOpen(false)}
               >
-                Search
+                <span className="sr-only md:not-sr-only">Search</span>
               </Link>
             </div>
           </div>
