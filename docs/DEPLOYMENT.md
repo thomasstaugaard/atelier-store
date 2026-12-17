@@ -18,3 +18,15 @@ Use a Node 24 host with pnpm 12.29.0, PostgreSQL and a persistent writable volum
 2. Review pending SQL and back up the target before an approved `pnpm db:migrate`. Only seed disposable databases. Seeding resets stock.
 3. Run `pnpm build`, then `pnpm start` behind the proxy. Use /api/health for readiness. Check search, product images, favorites, admin denial and a sandbox order.
 4. If checks fail, route traffic to the previous compatible build. Keep the media volume attached. Rehearse database and media restore on a separate target before any destructive recovery.
+
+## Railway demo (OPS-01)
+
+The storefront service tracks GitHub main. Confirm the deployment commit in Railway
+and check /api/health and /search after a push. A successful CI run alone does
+not verify the deployed revision.
+
+The Dockerfile uses Next.js experimental split builds. The builder compiles the
+app and the container generates pages against the existing private database at
+startup so rendered product IDs match the demo. GitHub CI runs type checking.
+Recheck both phases when upgrading Next.js. The container does not seed or
+migrate the shared database. Coordinate schema changes separately before release.
